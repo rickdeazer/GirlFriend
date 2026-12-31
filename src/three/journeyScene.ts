@@ -3,6 +3,7 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 import {TextGeometry} from 'three/examples/jsm/geometries/TextGeometry.js';
 import {FontLoader} from 'three/examples/jsm/loaders/FontLoader.js';
 import type {WaveformSample} from '../audio/waveformEngine.ts';
+import {getAppEnv} from '../config/appEnv.ts';
 import type {MediaPhoto} from '../config/media.ts';
 import {PASSPORT_DATA} from '../config/passportConfig.ts';
 import {
@@ -17,6 +18,12 @@ export interface JourneyWorldCallbacks {
   onPassportInteract?: () => void;
 }
 
+export interface JourneyExtras {
+  cubeExitProgress?: number;
+  doorSwing?: number;
+  doorShake?: number;
+}
+
 export interface JourneyWorldController {
   renderTick: (
     now: number,
@@ -24,6 +31,9 @@ export interface JourneyWorldController {
     sample: WaveformSample,
     journeyProgress: number,
     musicAwakened: boolean,
+    loveExitProgress?: number,
+    bookRevealProgress?: number,
+    extras?: JourneyExtras,
   ) => void;
   getCamera: () => THREE.PerspectiveCamera;
   getCubeFaceName: () => string;
@@ -440,6 +450,78 @@ export function createJourneyWorld(
     return mat;
   });
 
+  // Grand Hinged Palace Double-Doors mounted directly on the exit face (cubePanels[3])
+  // Splits the exact photo down the vertical centerline so the two halves swing open into the tunnel!
+  const doorW = cubeSize * 0.5;
+  const doorH = cubeSize;
+  const doorGeoL = new THREE.PlaneGeometry(doorW, doorH);
+  const uvL = doorGeoL.attributes.uv;
+  for (let i = 0; i < uvL.count; i++) {
+    uvL.setX(i, uvL.getX(i) * 0.5);
+  }
+  const doorGeoR = new THREE.PlaneGeometry(doorW, doorH);
+  const uvR = doorGeoR.attributes.uv;
+  for (let i = 0; i < uvR.count; i++) {
+    uvR.setX(i, 0.5 + uvR.getX(i) * 0.5);
+  }
+  const doorBackGeo = new THREE.BoxGeometry(doorW, doorH, 0.055);
+  const doorTrimGeo = new THREE.BoxGeometry(0.032, doorH + 0.02, 0.072);
+  const doorTrimMat = new THREE.MeshStandardMaterial({
+    color: 0xd9b978,
+    emissive: new THREE.Color(0x523914),
+    emissiveIntensity: 0.35,
+    metalness: 0.92,
+    roughness: 0.22,
+    envMap: studioEnv,
+    transparent: true,
+    opacity: 1,
+  });
+
+  const doorMatL = new THREE.MeshBasicMaterial({
+    map: faceMaterials[3]?.map ?? null,
+    toneMapped: false,
+    fog: false,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 1,
+  });
+  const doorMatR = new THREE.MeshBasicMaterial({
+    map: faceMaterials[3]?.map ?? null,
+    toneMapped: false,
+    fog: false,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 1,
+  });
+
+  const vaultDoorsGroup = new THREE.Group();
+  vaultDoorsGroup.position.copy(cubePanels[3].basePos);
+  vaultDoorsGroup.rotation.copy(cubePanels[3].group.rotation);
+  vaultDoorsGroup.visible = false;
+
+  const doorPivotL = new THREE.Group();
+  doorPivotL.position.set(-doorW, 0, 0);
+  const doorFaceL = new THREE.Mesh(doorGeoL, doorMatL);
+  doorFaceL.position.set(doorW * 0.5, 0, 0.005);
+  const doorBackL = new THREE.Mesh(doorBackGeo, panelEdgeMat);
+  doorBackL.position.set(doorW * 0.5, 0, -0.028);
+  const doorTrimL = new THREE.Mesh(doorTrimGeo, doorTrimMat);
+  doorTrimL.position.set(doorW - 0.014, 0, -0.008);
+  doorPivotL.add(doorBackL, doorTrimL, doorFaceL);
+
+  const doorPivotR = new THREE.Group();
+  doorPivotR.position.set(doorW, 0, 0);
+  const doorFaceR = new THREE.Mesh(doorGeoR, doorMatR);
+  doorFaceR.position.set(-doorW * 0.5, 0, 0.005);
+  const doorBackR = new THREE.Mesh(doorBackGeo, panelEdgeMat);
+  doorBackR.position.set(-doorW * 0.5, 0, -0.028);
+  const doorTrimR = new THREE.Mesh(doorTrimGeo, doorTrimMat);
+  doorTrimR.position.set(-doorW + 0.014, 0, -0.008);
+  doorPivotR.add(doorBackR, doorTrimR, doorFaceR);
+
+  vaultDoorsGroup.add(doorPivotL, doorPivotR);
+  cubeGroup.add(vaultDoorsGroup);
+
   // Glowing 3D Portal Iris Rings blooming when zooming through Face 6 into the tunnel
   const portalIrisGroup = new THREE.Group();
   portalIrisGroup.position.set(0, 0, -2.5);
@@ -534,98 +616,279 @@ export function createJourneyWorld(
   scene.add(tunnelGroup);
 
   const tunnelCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0, -2.6),
-    new THREE.Vector3(-2.6, 0.85, -18),
-    new THREE.Vector3(-4.5, -0.75, -34),
-    new THREE.Vector3(-0.6, -1.65, -50),
-    new THREE.Vector3(4.3, 0.65, -66),
-    new THREE.Vector3(4.9, 1.9, -82),
-    new THREE.Vector3(0.9, 0.85, -98),
-    new THREE.Vector3(-2.2, -0.45, -112),
-    new THREE.Vector3(0, 0, -124),
+    new THREE.Vector3(0, 0, -1.1),
+    new THREE.Vector3(-2.4, 0.75, -17),
+    new THREE.Vector3(-4.4, -0.7, -33),
+    new THREE.Vector3(-0.6, -1.55, -49),
+    new THREE.Vector3(4.3, 0.65, -65),
+    new THREE.Vector3(4.9, 1.65, -81),
+    new THREE.Vector3(1.1, 0.55, -97),
+    new THREE.Vector3(0.0, 0.08, -114),
+    new THREE.Vector3(0, 0, -128),
   ]);
 
-  const spiralSamples = 180;
+  // Real matte architectural tunnel walls: moody dark slate -> warm amber light pools around the hanging bulbs
+  const pipeShellUniforms = {
+    uTime: {value: 0},
+    uBeat: {value: 0},
+    uOpacity: {value: 0},
+    uLight1: {value: 0.44},
+    uLight2: {value: 0.62},
+    uLight3: {value: 0.79},
+  };
+  const pipeShellGeo = new THREE.TubeGeometry(tunnelCurve, 180, 3.22, 30, false);
+  const pipeShellMat = new THREE.ShaderMaterial({
+    uniforms: pipeShellUniforms,
+    side: THREE.BackSide,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      varying vec3 vViewPos;
+      varying float vVert;
+      void main() {
+        vUv = uv;
+        vNormal = normalize(normalMatrix * normal);
+        vVert = -normal.y;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mvPos.xyz;
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uBeat;
+      uniform float uOpacity;
+      uniform float uLight1;
+      uniform float uLight2;
+      uniform float uLight3;
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      varying vec3 vViewPos;
+      varying float vVert;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      void main() {
+        float u = vUv.x;
+        float v = vUv.y;
+
+        // Subtle architectural masonry courses & plaster micro-grain
+        float brickRow = floor(u * 64.0);
+        float course = abs(fract(u * 64.0) - 0.5);
+        float seam = abs(fract(v * 14.0 + mod(brickRow, 2.0) * 0.5) - 0.5);
+        float mortar = smoothstep(0.028, 0.0, min(course, seam));
+        float grain = (hash21(vec2(floor(u * 260.0), floor(v * 90.0))) - 0.5) * 0.032;
+
+        // Structural arch shadow ribs framing every bay
+        float archRib = smoothstep(0.06, 0.0, abs(fract(u * 18.0) - 0.5));
+
+        // Base dark matte charcoal-slate wall (calm, deep, easy on the eyes)
+        vec3 darkWall = vec3(0.032, 0.036, 0.052) + grain;
+        darkWall *= 1.0 - mortar * 0.28;
+        darkWall += vec3(0.012, 0.014, 0.022) * archRib;
+
+        // True floor/ceiling orientation aligned directly with hanging bulbs
+        float floorMask = smoothstep(-0.12, -0.85, vVert);
+        float ceilMask = smoothstep(0.08, 0.88, vVert);
+
+        // Warm Edison bulb light pools illuminating the real walls as you walk out of darkness
+        float d1 = abs(u - uLight1);
+        float d2 = abs(u - uLight2);
+        float d3 = abs(u - uLight3);
+        float pulse = 0.94 + 0.06 * sin(uTime * 1.15) + uBeat * 0.04;
+        float pool1 = exp(-d1 * d1 * 130.0) * 0.95;
+        float pool2 = exp(-d2 * d2 * 105.0) * 1.15;
+        float pool3 = exp(-d3 * d3 * 120.0) * 0.92;
+        float lightPool = clamp((pool1 + pool2 + pool3) * pulse, 0.0, 1.35);
+
+        // Warm ceiling bounce directly above each hanging bulb + gentle floor pool
+        float bulbWrap = 0.55 + 0.35 * ceilMask + 0.28 * floorMask;
+        vec3 warmStone = vec3(0.56, 0.38, 0.20) * (1.0 - mortar * 0.32 + grain * 2.0);
+        vec3 warmHighlight = vec3(0.95, 0.76, 0.44);
+
+        vec3 col = darkWall;
+        col += warmStone * lightPool * bulbWrap * 0.78;
+        col += warmHighlight * pow(lightPool, 2.2) * (0.14 + 0.24 * ceilMask);
+        col += vec3(0.07, 0.05, 0.03) * archRib * lightPool;
+
+        // Very soft quiet visibility inside the dark first stretch so walls always feel tangible
+        float subtleDarkWall = smoothstep(0.0, 0.32, u) * 0.028;
+        col += vec3(0.09, 0.11, 0.18) * (0.28 + 0.45 * floorMask) * (1.0 - smoothstep(0.32, 0.52, u)) * (0.4 + subtleDarkWall * 12.0);
+
+        // Silky entrance from cube & exit dissolve straight into the velvet obsidian book sanctuary
+        float endFade = smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.84, 1.0, u));
+        float alpha = endFade * uOpacity;
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+  const pipeShellMesh = new THREE.Mesh(pipeShellGeo, pipeShellMat);
+  pipeShellMesh.frustumCulled = false;
+  tunnelGroup.add(pipeShellMesh);
+
+  // Two whisper-thin brushed-bronze wall trim rails running along the lower sides
+  const spiralSamples = 160;
   const frenet = tunnelCurve.computeFrenetFrames(spiralSamples, false);
-  const spiralPtsA: THREE.Vector3[] = [];
-  const spiralPtsB: THREE.Vector3[] = [];
+  const railPtsL: THREE.Vector3[] = [];
+  const railPtsR: THREE.Vector3[] = [];
   const _tmpV = new THREE.Vector3();
+  const _railTan = new THREE.Vector3();
+  const _railLat = new THREE.Vector3();
+  const _railUp = new THREE.Vector3(0, 1, 0);
 
   for (let i = 0; i <= spiralSamples; i++) {
     const t = i / spiralSamples;
     const pt = tunnelCurve.getPointAt(t);
-    const N = frenet.normals[i];
-    const B = frenet.binormals[i];
-    const angle = t * Math.PI * 10.5;
-    const rad = 2.7 + Math.sin(t * Math.PI * 3) * 0.35;
-
-    const ca = Math.cos(angle) * rad;
-    const sa = Math.sin(angle) * rad;
-    spiralPtsA.push(pt.clone().addScaledVector(N, ca).addScaledVector(B, sa));
-    spiralPtsB.push(pt.clone().addScaledVector(N, -ca).addScaledVector(B, -sa));
+    tunnelCurve.getTangentAt(t, _railTan);
+    _railLat.crossVectors(_railTan, _railUp).normalize();
+    railPtsL.push(pt.clone().addScaledVector(_railLat, -2.92).addScaledVector(_railUp, -0.82));
+    railPtsR.push(pt.clone().addScaledVector(_railLat, 2.92).addScaledVector(_railUp, -0.82));
   }
+  // Keep frenet referenced cleanly for arch spacing
+  void frenet;
 
-  const spiralCurveA = new THREE.CatmullRomCurve3(spiralPtsA);
-  const spiralCurveB = new THREE.CatmullRomCurve3(spiralPtsB);
-  const tubeGeoA = new THREE.TubeGeometry(spiralCurveA, 220, 0.036, 8, false);
-  const tubeGeoB = new THREE.TubeGeometry(spiralCurveB, 220, 0.03, 8, false);
-  const tubeMatA = new THREE.MeshBasicMaterial({
-    color: 0x60a5fa,
+  const railCurveL = new THREE.CatmullRomCurve3(railPtsL);
+  const railCurveR = new THREE.CatmullRomCurve3(railPtsR);
+  const tubeGeoA = new THREE.TubeGeometry(railCurveL, 160, 0.022, 8, false);
+  const tubeGeoB = new THREE.TubeGeometry(railCurveR, 160, 0.022, 8, false);
+  const tubeMatA = new THREE.MeshStandardMaterial({
+    color: 0x8a6d4b,
+    emissive: new THREE.Color(0x3a2612),
+    emissiveIntensity: 0.28,
+    metalness: 0.8,
+    roughness: 0.36,
     transparent: true,
-    opacity: 0.72,
-    toneMapped: false,
+    opacity: 0.65,
   });
-  const tubeMatB = new THREE.MeshBasicMaterial({
-    color: 0xfb7185,
+  const tubeMatB = new THREE.MeshStandardMaterial({
+    color: 0x8a6d4b,
+    emissive: new THREE.Color(0x3a2612),
+    emissiveIntensity: 0.28,
+    metalness: 0.8,
+    roughness: 0.36,
     transparent: true,
-    opacity: 0.66,
-    toneMapped: false,
+    opacity: 0.65,
   });
   tunnelGroup.add(new THREE.Mesh(tubeGeoA, tubeMatA));
   tunnelGroup.add(new THREE.Mesh(tubeGeoB, tubeMatB));
 
-  const gateCount = 22;
-  const gateGeo = new THREE.TorusGeometry(2.9, 0.02, 10, 56);
+  // Refined dark brushed-pewter/bronze architectural arches framing the curved walls
+  const gateCount = 18;
+  const gateGeo = new THREE.TorusGeometry(3.08, 0.042, 10, 48);
   const gateMat = new THREE.MeshStandardMaterial({
-    color: 0x818cf8,
-    emissive: new THREE.Color(0x312e81),
-    emissiveIntensity: 0.35,
-    metalness: 0.85,
-    roughness: 0.16,
+    color: 0x262936,
+    emissive: new THREE.Color(0x18151d),
+    emissiveIntensity: 0.25,
+    metalness: 0.72,
+    roughness: 0.42,
     envMap: studioEnv,
-    envMapIntensity: 1.5,
+    envMapIntensity: 0.9,
     transparent: true,
-    opacity: 0.56,
+    opacity: 0.78,
   });
   const gatesMesh = new THREE.InstancedMesh(gateGeo, gateMat, gateCount);
   gatesMesh.frustumCulled = false;
   tunnelGroup.add(gatesMesh);
 
-  const starCount = 220;
-  const starGeo = new THREE.OctahedronGeometry(0.068, 0);
-  const starMat = new THREE.MeshBasicMaterial({color: 0xffffff, toneMapped: false});
+  // 3 Physical Hanging Warm Edison Light Bulbs illuminating the second half of the tunnel
+  const bulbStations = [0.44, 0.62, 0.79];
+  const cordGeo = new THREE.CylinderGeometry(0.012, 0.012, 1.48, 8);
+  const cordMat = new THREE.MeshBasicMaterial({color: 0x1b191d});
+  const socketGeo = new THREE.CylinderGeometry(0.065, 0.088, 0.16, 16);
+  const socketMat = new THREE.MeshStandardMaterial({
+    color: 0xc29855,
+    metalness: 0.92,
+    roughness: 0.26,
+    envMap: studioEnv,
+  });
+  const bulbGlassGeo = new THREE.SphereGeometry(0.16, 20, 20);
+  const bulbGlassMat = new THREE.MeshBasicMaterial({
+    color: 0xfff3c4,
+    transparent: true,
+    opacity: 0.94,
+    toneMapped: false,
+  });
+  const bulbHaloTex = createRadialGlowTexture(
+    'rgba(255, 224, 140, 0.62)',
+    'rgba(251, 168, 72, 0.22)',
+    'rgba(0, 0, 0, 0)',
+  );
+  const bulbHaloMat = new THREE.SpriteMaterial({
+    map: bulbHaloTex,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    opacity: 0.72,
+  });
+
+  const bulbHalos: THREE.Sprite[] = [];
+  const bulbLights: THREE.PointLight[] = [];
+  bulbStations.forEach((bt, idx) => {
+    const center = tunnelCurve.getPointAt(bt);
+    const fixture = new THREE.Group();
+    fixture.position.set(center.x, center.y + 3.05, center.z);
+
+    const cord = new THREE.Mesh(cordGeo, cordMat);
+    cord.position.y = -0.74;
+    fixture.add(cord);
+
+    const socket = new THREE.Mesh(socketGeo, socketMat);
+    socket.position.y = -1.5;
+    fixture.add(socket);
+
+    const bulb = new THREE.Mesh(bulbGlassGeo, bulbGlassMat);
+    bulb.scale.set(0.92, 1.24, 0.92);
+    bulb.position.y = -1.72;
+    fixture.add(bulb);
+
+    const halo = new THREE.Sprite(bulbHaloMat);
+    halo.position.y = -1.72;
+    halo.scale.set(2.4, 2.4, 1);
+    fixture.add(halo);
+    bulbHalos.push(halo);
+
+    if (idx === 0 || idx === 1) {
+      const pLight = new THREE.PointLight(0xffcf78, 18, 22, 1.4);
+      pLight.position.y = -1.85;
+      fixture.add(pLight);
+      bulbLights.push(pLight);
+    }
+
+    tunnelGroup.add(fixture);
+  });
+
+  // Subtle floating warm golden dust motes concentrated softly near the lit bulb zone
+  const starCount = 110;
+  const starGeo = new THREE.OctahedronGeometry(0.028, 0);
+  const starMat = new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.72});
   const starsMesh = new THREE.InstancedMesh(starGeo, starMat, starCount);
   starsMesh.frustumCulled = false;
 
   const starSeeds = Array.from({length: starCount}, (_, i) => {
-    const t = i / starCount;
+    const t = 0.3 + (i / starCount) * 0.62;
     const center = tunnelCurve.getPointAt(t);
     const angle = i * 2.39996;
-    const dist = 2.0 + (i % 5) * 0.95;
+    const dist = 0.6 + (i % 5) * 0.44;
     return {
       x: center.x + Math.cos(angle) * dist,
-      y: center.y + Math.sin(angle) * dist * 0.85,
+      y: center.y + Math.sin(angle) * dist * 0.75,
       z: center.z,
       phase: i * 0.67,
-      scale: 0.65 + (i % 4) * 0.38,
+      scale: 0.55 + (i % 4) * 0.25,
     };
   });
 
   const starColors = [
-    new THREE.Color('#60a5fa'),
-    new THREE.Color('#fb7185'),
-    new THREE.Color('#2dd4bf'),
-    new THREE.Color('#a5b4fc'),
+    new THREE.Color('#fde68a'),
+    new THREE.Color('#fef3c7'),
+    new THREE.Color('#fbbf24'),
+    new THREE.Color('#f8d5b8'),
   ];
   for (let i = 0; i < starCount; i++) {
     starsMesh.setColorAt(i, starColors[i % starColors.length]);
@@ -709,16 +972,16 @@ export function createJourneyWorld(
     group.add(plaqueMesh);
 
     const ringMatA = new THREE.MeshBasicMaterial({
-      color: idx % 2 === 0 ? 0x60a5fa : 0xfb7185,
+      color: idx % 2 === 0 ? 0xfde68a : 0xfda4af,
       transparent: true,
-      opacity: 0.84,
+      opacity: 0.56,
       toneMapped: false,
       fog: false,
     });
     const ringMatB = new THREE.MeshBasicMaterial({
-      color: idx % 2 === 0 ? 0xfb7185 : 0x2dd4bf,
+      color: 0xd6bfa2,
       transparent: true,
-      opacity: 0.62,
+      opacity: 0.36,
       toneMapped: false,
       fog: false,
     });
@@ -875,6 +1138,157 @@ export function createJourneyWorld(
   curtainMeshB.position.y = 9.4;
   curtainMeshB.rotation.y = Math.PI * 0.65;
   auroraGroup.add(curtainMeshB);
+
+  // Monumental curved Sanctuary Portrait Wall rising high above the far edge of the ocean ripples
+  // Grounds the 3D book against Mishelle's radiant portrait instead of empty space
+  const portraitWallGroup = new THREE.Group();
+  portraitWallGroup.position.set(0, 7.6, -22.0);
+  auroraGroup.add(portraitWallGroup);
+
+  const wallW = 48;
+  const wallH = 34;
+  const wallCurveGeo = new THREE.PlaneGeometry(wallW, wallH, 40, 1);
+  const wallPos = wallCurveGeo.attributes.position;
+  for (let i = 0; i < wallPos.count; i++) {
+    const x = wallPos.getX(i);
+    const nx = x / (wallW * 0.5);
+    // Grand embracing concave cathedral alcove curving toward the viewer
+    wallPos.setZ(i, nx * nx * 6.2);
+  }
+  wallCurveGeo.computeVertexNormals();
+
+  const wallBackGeo = new THREE.PlaneGeometry(wallW + 2.4, wallH + 2.0, 40, 1);
+  const wallBackPos = wallBackGeo.attributes.position;
+  for (let i = 0; i < wallBackPos.count; i++) {
+    const x = wallBackPos.getX(i);
+    const nx = x / ((wallW + 2.4) * 0.5);
+    wallBackPos.setZ(i, nx * nx * 6.4 - 0.5);
+  }
+  wallBackGeo.computeVertexNormals();
+
+  const wallBackMat = new THREE.MeshBasicMaterial({
+    color: 0x0e0a1a,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+  const wallBackMesh = new THREE.Mesh(wallBackGeo, wallBackMat);
+  portraitWallGroup.add(wallBackMesh);
+
+  const wallPortraitUniforms = {
+    uMap: {value: null as THREE.Texture | null},
+    uHasMap: {value: 0},
+    uOpacity: {value: 0},
+    uTime: {value: 0},
+    uBeat: {value: 0},
+  };
+  let wallPortraitTex: THREE.CanvasTexture | null = null;
+  const baseWallPhoto = galleryPhotos[0] ?? faces[0];
+  const envWallUrl = getAppEnv().SANCTUARY_WALL_IMAGE_URL.trim();
+  const wallPhoto: MediaPhoto | undefined = envWallUrl
+    ? {
+        id: 'sanctuary-wall',
+        url: envWallUrl,
+        nickname: baseWallPhoto?.nickname ?? 'Mishelle',
+        caption: baseWallPhoto?.caption ?? 'Mishelle',
+        shapeClass: baseWallPhoto?.shapeClass ?? 'impossible-frame--mobius',
+        tint: baseWallPhoto?.tint ?? '#E11D48',
+      }
+    : baseWallPhoto;
+  if (wallPhoto) {
+    loadCleanPhotoTexture(wallPhoto, maxAniso, 1440, 1280, (loadedTex) => {
+      wallPortraitTex = loadedTex;
+      wallPortraitUniforms.uMap.value = loadedTex;
+      wallPortraitUniforms.uHasMap.value = 1;
+    });
+  }
+
+  const wallPortraitMat = new THREE.ShaderMaterial({
+    uniforms: wallPortraitUniforms,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform float uHasMap;
+      uniform float uOpacity;
+      uniform float uTime;
+      uniform float uBeat;
+      varying vec2 vUv;
+
+      void main() {
+        vec2 uv = vUv;
+        // Shift portrait framing gently so her face radiates high & clear above the floating book
+        vec2 imgUv = vec2(uv.x, clamp(uv.y * 0.90 + 0.08, 0.0, 1.0));
+        vec3 base = uHasMap > 0.5
+          ? texture2D(uMap, imgUv).rgb
+          : vec3(0.14, 0.1, 0.22);
+
+        // Rich warm museum illumination (brighter & clearer than before!)
+        float luma = dot(base, vec3(0.299, 0.587, 0.114));
+        base = mix(vec3(luma), base, 0.92);
+        base *= vec3(0.96, 0.90, 0.98);
+
+        // Grand cathedral gallery key spotlight centered high on her portrait
+        float spotDist = length(vec2((uv.x - 0.5) * 1.08, (uv.y - 0.62) * 1.18));
+        float spot = 1.0 - smoothstep(0.12, 0.96, spotDist);
+        base += vec3(0.26, 0.18, 0.15) * spot * (0.36 + uBeat * 0.1);
+        base *= mix(0.56, 1.18, spot);
+
+        // Subtle arched architectural halo + champagne hairline frame
+        float topLine = smoothstep(0.988, 0.996, uv.y) * smoothstep(0.06, 0.18, uv.x) * (1.0 - smoothstep(0.82, 0.94, uv.x));
+        float sideL = smoothstep(0.055, 0.062, uv.x) * (1.0 - smoothstep(0.062, 0.070, uv.x)) * smoothstep(0.16, 0.26, uv.y) * (1.0 - smoothstep(0.92, 0.99, uv.y));
+        float sideR = smoothstep(0.930, 0.938, uv.x) * (1.0 - smoothstep(0.938, 0.945, uv.x)) * smoothstep(0.16, 0.26, uv.y) * (1.0 - smoothstep(0.92, 0.99, uv.y));
+        base += vec3(0.98, 0.86, 0.58) * (topLine * 0.55 + (sideL + sideR) * 0.38);
+
+        // Soft warm upward glow where the ocean ripples meet the base of the wall
+        float bottomMist = smoothstep(0.0, 0.24, uv.y);
+        float topMist = 1.0 - smoothstep(0.91, 1.0, uv.y);
+        float sideMist = smoothstep(0.0, 0.14, uv.x) * (1.0 - smoothstep(0.86, 1.0, uv.x));
+        float mask = bottomMist * topMist * sideMist;
+
+        float breath = 0.5 + 0.5 * sin(uTime * 0.65);
+        float rimGlow = exp(-pow((uv.y - 0.16) / 0.12, 2.0)) * sideMist;
+        vec3 mistCol = mix(vec3(0.04, 0.06, 0.16), vec3(0.42, 0.14, 0.24), breath * 0.42 + rimGlow * 0.45);
+        vec3 finalCol = mix(mistCol, base, mask * 0.92 + 0.08);
+        finalCol += vec3(0.92, 0.68, 0.48) * rimGlow * 0.14;
+
+        float alpha = uOpacity * (mask * 0.92 + rimGlow * 0.12);
+        gl_FragColor = vec4(finalCol, clamp(alpha, 0.0, 0.95));
+      }
+    `,
+  });
+  const wallPortraitMesh = new THREE.Mesh(wallCurveGeo, wallPortraitMat);
+  portraitWallGroup.add(wallPortraitMesh);
+
+  // Soaring curved champagne-gold architectural arch trim crowning the sanctuary wall
+  const wallCrownPoints: THREE.Vector3[] = [];
+  for (let i = 0; i <= 40; i++) {
+    const t = i / 40;
+    const x = (t - 0.5) * wallW * 0.94;
+    const nx = x / (wallW * 0.5);
+    wallCrownPoints.push(
+      new THREE.Vector3(x, wallH * 0.46 + Math.sin(t * Math.PI) * 2.2, nx * nx * 6.2 + 0.22),
+    );
+  }
+  const wallCrownCurve = new THREE.CatmullRomCurve3(wallCrownPoints);
+  const wallCrownGeo = new THREE.TubeGeometry(wallCrownCurve, 56, 0.075, 8, false);
+  const wallCrownMat = new THREE.MeshBasicMaterial({
+    color: 0xfde68a,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const wallCrownMesh = new THREE.Mesh(wallCrownGeo, wallCrownMat);
+  portraitWallGroup.add(wallCrownMesh);
 
   // 1,400 GPU Curl Particle Star-Streamers
   const particleCount = 1400;
@@ -1169,24 +1583,42 @@ export function createJourneyWorld(
       sample: WaveformSample,
       journeyProgress: number,
       musicAwakened: boolean,
+      loveExitProgress = 1,
+      bookRevealProgress = 1,
+      extras?: JourneyExtras,
     ) {
       if (isLost) return;
 
       const p = Math.max(0, Math.min(1, journeyProgress));
+      const exitP = Math.max(0, Math.min(1, loveExitProgress));
+      const bookRev = Math.max(0, Math.min(1, bookRevealProgress));
+      const autoCubeExitP = extras?.cubeExitProgress;
+      const extDoorSwing = extras?.doorSwing;
+      const extDoorShake = extras?.doorShake ?? 0;
       lastProgress = p;
-      animClock += dt * (sample.isPlaying ? 1.35 + sample.mid * 1.45 : 0.45);
+      const isPlaying = sample.isPlaying;
+      animClock += dt * (isPlaying ? 1.4 + sample.mid * 1.65 + sample.rms * 0.6 : 0.45);
       hoverX = THREE.MathUtils.damp(hoverX, hoverTargetX, 5, dt);
       hoverY = THREE.MathUtils.damp(hoverY, hoverTargetY, 5, dt);
 
+      // Dynamic non-repeating disco spotlight colors cycling on real beatIndex
+      const discoPalette = [0x60a5fa, 0xfb7185, 0xfde68a, 0x2dd4bf, 0xa78bfa];
+      const activeBeatColor = discoPalette[Math.abs(sample.beatIndex) % discoPalette.length];
+      const altBeatColor = discoPalette[Math.abs(sample.beatIndex + 2) % discoPalette.length];
+
+      pulseLight.color.setHex(isPlaying ? (p > 0.45 && p < 0.78 ? 0xfde68a : activeBeatColor) : 0xfde68a);
       pulseLight.position.set(
-        Math.cos(animClock * 0.7) * 3.2,
+        Math.cos(animClock * (isPlaying ? 0.9 : 0.55)) * 3.2,
         1.4 + Math.sin(animClock * 1.1) * 0.9,
-        3.0 + Math.sin(animClock * 0.5) * 1.0,
+        3.0 + Math.sin(animClock * 0.6) * 1.1,
       );
-      pulseLight.intensity = 1.6 + sample.beatPulse * 2.2;
+      pulseLight.intensity = isPlaying
+        ? 1.5 + sample.beatPulse * 1.8 + sample.onsetFlash * 1.0
+        : 1.4;
 
       const exitOutMix = THREE.MathUtils.smoothstep(p, 0.96, 1.0);
-      const cosmosMix = THREE.MathUtils.smoothstep(p, 0.34, 0.46) * (1 - exitOutMix);
+      // Wider, silkier sky & fog blend from daylight studio into cosmic pipe (zero flash/cut!)
+      const cosmosMix = THREE.MathUtils.smoothstep(p, 0.29, 0.47) * (1 - exitOutMix);
       skyUniforms.uCosmos.value = cosmosMix;
       skyUniforms.uBass.value = sample.bass;
       skyUniforms.uBeat.value = sample.beatPulse;
@@ -1200,18 +1632,17 @@ export function createJourneyWorld(
       if (scene.fog instanceof THREE.FogExp2) {
         scene.fog.color.copy(fogColor);
         scene.fog.density = THREE.MathUtils.lerp(
-          THREE.MathUtils.lerp(0.008, 0.015, cosmosMix),
+          THREE.MathUtils.lerp(0.008, 0.0135, cosmosMix),
           0.006,
           loveMix,
         );
       }
 
-      seamGlowMat.opacity = 0.46 + sample.beatPulse * 0.48;
-      seamGlowMat.color.setHex(sample.beatPulse > 0.5 ? 0xf43f5e : 0x3b82f6);
+      seamGlowMat.opacity = 0.46 + sample.beatPulse * 0.5 + sample.onsetFlash * 0.24;
+      seamGlowMat.color.setHex(isPlaying ? (sample.onsetFlash > 0.55 ? altBeatColor : activeBeatColor) : 0x3b82f6);
 
       const aspect = camera.aspect || 1;
       const isNarrow = aspect < 0.9;
-      // Only the centered floating cube remains on the landing stage
       const landingShiftX = 0;
       heroTextGroup.visible = false;
 
@@ -1219,7 +1650,7 @@ export function createJourneyWorld(
       // ACT 1 (0.00..0.34): SLANTED 6-FACE CUBE ROTATION TOUR
       // -----------------------------------------------------------------------
       const act1End = 0.34;
-      const act2End = 0.44;
+      const act2End = 0.45;
       const actTunnelEnd = 0.75;
       const actBookEnd = 0.955;
 
@@ -1242,34 +1673,55 @@ export function createJourneyWorld(
       if (!isDragging && p > 0.03) {
         dragOffsetQuat.slerp(_identityQ, 1 - Math.exp(-3.5 * dt));
       } else if (!isDragging && p <= 0.03) {
-        _deltaQ.setFromAxisAngle(_axisY, Math.sin(animClock * 0.45) * 0.055 * dt);
+        _deltaQ.setFromAxisAngle(_axisY, Math.sin(animClock * 0.48) * 0.062 * dt);
         dragOffsetQuat.multiply(_deltaQ);
       }
 
-      _combinedQuat.copy(dragOffsetQuat).multiply(scrollBaseQuat);
+      // Self-playing balletic origami spin-bloom entrance (exitP driven by wall-clock dt, zero scroll clatter!)
+      const easeOutBack = (x: number): number => {
+        const c1 = 1.15;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+      };
+      const clampedReveal = THREE.MathUtils.clamp(exitP, 0, 1);
+      const spinRem = Math.pow(1 - clampedReveal, 2.8);
+      if (p <= act1End && spinRem > 0.001) {
+        _euler.set(spinRem * 0.42, -spinRem * 1.75, spinRem * 0.16);
+        _deltaQ.setFromEuler(_euler);
+        _combinedQuat.copy(dragOffsetQuat).multiply(scrollBaseQuat).multiply(_deltaQ);
+      } else {
+        _combinedQuat.copy(dragOffsetQuat).multiply(scrollBaseQuat);
+      }
       cubeGroup.quaternion.slerp(_combinedQuat, 1 - Math.exp(-10 * dt));
 
-      const cubePulse = 1 + sample.beatPulse * 0.04 + sample.bass * 0.025;
-      cubeGroup.scale.setScalar(cubePulse);
-      const cubeY = Math.sin(animClock * 0.95) * 0.045 + sample.beatPulse * 0.025;
+      // Speaker-cone kick scale + smooth origami entrance scale bloom
+      const cubePulse = 1 + (isPlaying ? sample.beatPulse * 0.048 + sample.bass * 0.032 + sample.onsetFlash * 0.018 : 0);
+      const introScl = clampedReveal < 0.999 ? THREE.MathUtils.lerp(0.18, 1.0, easeOutBack(clampedReveal)) : 1.0;
+      cubeGroup.scale.setScalar(cubePulse * introScl);
+      const cubeY =
+        Math.sin(animClock * 0.95) * 0.05 +
+        (isPlaying ? sample.beatPulse * 0.036 : 0) -
+        spinRem * 1.05;
       cubeGroup.position.set(landingShiftX, cubeY, 0);
 
-      // Bottom ring/halo removed so the floating cube stands completely clean
+      // Bottom ring/halo kept removed so the floating cube stands completely clean
       stageHaloGroup.visible = false;
 
-      // Portal Iris Bloom during Face 6 Zoom Transition (p: 0.34..0.52)
-      const showPortalIris = p > 0.32 && p < 0.54;
+      // Subtle warm archway ring framing the double-door entrance into the tunnel (zero neon flash!)
+      const showPortalIris = p > 0.34 && p < 0.49;
       portalIrisGroup.visible = showPortalIris;
       if (showPortalIris) {
         const irisEnv = Math.sin(
-          THREE.MathUtils.clamp((p - 0.32) / 0.22, 0, 1) * Math.PI,
+          THREE.MathUtils.clamp((p - 0.34) / 0.15, 0, 1) * Math.PI,
         );
-        portalRingMatA.opacity = irisEnv * 0.78;
-        portalRingMatB.opacity = irisEnv * 0.72;
-        portalRingA.rotation.z = animClock * 0.9;
-        portalRingB.rotation.z = -animClock * 1.2;
-        portalRingA.scale.setScalar(0.85 + irisEnv * 0.65 + sample.beatPulse * 0.12);
-        portalRingB.scale.setScalar(0.75 + irisEnv * 0.55 + sample.bass * 0.14);
+        portalRingMatA.color.setHex(0xd9b978);
+        portalRingMatB.color.setHex(0xfde68a);
+        portalRingMatA.opacity = irisEnv * 0.42;
+        portalRingMatB.opacity = irisEnv * 0.28;
+        portalRingA.rotation.z = animClock * 0.45;
+        portalRingB.rotation.z = -animClock * 0.65;
+        portalRingA.scale.setScalar(0.95 + irisEnv * 0.45);
+        portalRingB.scale.setScalar(0.82 + irisEnv * 0.38);
       }
 
       // -----------------------------------------------------------------------
@@ -1277,9 +1729,26 @@ export function createJourneyWorld(
       // -----------------------------------------------------------------------
       let targetFov = isNarrow ? 44 : 38;
 
+      const setCubeMaterialsAlpha = (fadeAlpha: number) => {
+        const isTrans = fadeAlpha < 0.99;
+        panelEdgeMat.transparent = isTrans;
+        panelEdgeMat.opacity = fadeAlpha;
+        chassisMat.transparent = isTrans;
+        chassisMat.opacity = fadeAlpha;
+        doorTrimMat.opacity = fadeAlpha;
+        doorMatL.opacity = fadeAlpha;
+        doorMatR.opacity = fadeAlpha;
+        faceMaterials.forEach((m) => {
+          m.transparent = isTrans;
+          m.opacity = fadeAlpha;
+        });
+      };
+
       const applyCubeSplit = (splitAmount: number, fadeAlpha = 1) => {
+        vaultDoorsGroup.visible = false;
+        cubePanels[2].group.visible = true;
+        cubePanels[3].group.visible = true;
         const eased = splitAmount * splitAmount * (3 - 2 * splitAmount);
-        // Hide solid inner core immediately as panels begin separating so you dive inside!
         innerCoreMesh.visible = eased < 0.06;
         const offset = eased * 2.25;
         for (let i = 0; i < cubePanels.length; i++) {
@@ -1293,41 +1762,126 @@ export function createJourneyWorld(
             xf.rot[2],
           );
         }
-        panelEdgeMat.transparent = fadeAlpha < 0.99;
-        panelEdgeMat.opacity = fadeAlpha;
-        chassisMat.transparent = fadeAlpha < 0.99;
-        chassisMat.opacity = fadeAlpha;
-        seamGlowMat.opacity = (0.46 + sample.beatPulse * 0.48) * fadeAlpha;
-        faceMaterials.forEach((m) => {
-          m.transparent = fadeAlpha < 0.99;
-          m.opacity = fadeAlpha;
-        });
+        seamGlowMat.opacity = (0.46 + sample.beatPulse * 0.4) * fadeAlpha;
+        setCubeMaterialsAlpha(fadeAlpha);
+      };
+
+      // SIGNATURE OPENING ANIMATION: staggered origami panels fold shut smoothly on hinges!
+      const applyCubeOrigami = (revealProgress: number) => {
+        vaultDoorsGroup.visible = false;
+        cubePanels[2].group.visible = true;
+        cubePanels[3].group.visible = true;
+        const foldOrder = [3, 0, 1, 5, 4, 2]; // bottom -> sides -> back -> front -> top
+        const fadeAlpha = THREE.MathUtils.smoothstep(revealProgress, 0.0, 0.42);
+        innerCoreMesh.visible = revealProgress > 0.72;
+        for (let k = 0; k < foldOrder.length; k++) {
+          const i = foldOrder[k];
+          const panel = cubePanels[i];
+          const xf = faceTransforms[i];
+          const delay = k * 0.068;
+          const localT = THREE.MathUtils.clamp((revealProgress - delay) / 0.56, 0, 1);
+          const easeT = 1 - Math.pow(1 - localT, 3);
+          const openAngle = (1 - easeT) * 1.18;
+          const drift = (1 - easeT) * 0.42;
+          panel.group.position.copy(panel.basePos).addScaledVector(panel.normal, drift);
+          panel.group.rotation.set(
+            xf.rot[0] + (xf.pos[1] !== 0 ? -xf.pos[1] * openAngle : 0) + (xf.pos[2] !== 0 ? xf.pos[2] * openAngle * 0.55 : 0),
+            xf.rot[1] + (xf.pos[0] !== 0 ? xf.pos[0] * openAngle : 0),
+            xf.rot[2],
+          );
+        }
+        // Subtle warm golden seam glint right as the final origami panel snaps cleanly home
+        const lockGlint = Math.exp(-Math.pow((revealProgress - 0.88) / 0.12, 2));
+        seamGlowMat.opacity = (0.42 + lockGlint * 0.58 + (isPlaying ? sample.beatPulse * 0.35 : 0)) * fadeAlpha;
+        if (lockGlint > 0.1) {
+          seamGlowMat.color.setHex(0xfde68a);
+        }
+        setCubeMaterialsAlpha(fadeAlpha);
       };
 
       if (p <= act1End) {
         cubeGroup.visible = true;
-        applyCubeSplit(0, 1);
-        camera.position.set(hoverX * 0.18, 0.14 - hoverY * 0.12, isNarrow ? 8.6 : 7.05);
+        applyCubeOrigami(clampedReveal);
+        const startDistZ = isNarrow ? 8.6 : 7.05;
+        const entryZ = THREE.MathUtils.lerp(startDistZ + 2.2, startDistZ, 1 - Math.pow(1 - clampedReveal, 3));
+        targetFov = THREE.MathUtils.lerp(isNarrow ? 48 : 42, isNarrow ? 44 : 38, clampedReveal) + (isPlaying ? sample.beatPulse * 1.0 : 0);
+        camera.position.set(hoverX * 0.18, 0.14 - hoverY * 0.12, entryZ);
         camera.lookAt(0, 0.1, 0);
       } else if (p <= act2End) {
+        // SIGNATURE EXIT TO PIPE: Grand Palace Hinged Double-Doors swing open to reveal the dark stone tunnel!
         const u2 = (p - act1End) / (act2End - act1End);
-        const smoothU2 = u2 * u2 * (3 - 2 * u2);
+        const smoothU2 = u2 * u2 * u2 * (u2 * (u2 * 6 - 15) + 10);
         const startZ = isNarrow ? 8.6 : 7.05;
-        // Split the 6 faces wide open BEFORE/AS we fly cleanly inside the cube!
-        const splitU = THREE.MathUtils.clamp(u2 / 0.72, 0, 1);
-        const zoomZ = THREE.MathUtils.lerp(startZ, -3.2, smoothU2);
-        targetFov = THREE.MathUtils.lerp(
-          isNarrow ? 44 : 38,
-          64,
-          Math.sin(u2 * Math.PI * 0.85),
-        );
 
+        // Keep exact texture synced to the swinging double doors
+        const latestFace3Tex = faceMaterials[3]?.map ?? null;
+        if (doorMatL.map !== latestFace3Tex) {
+          doorMatL.map = latestFace3Tex;
+          doorMatL.needsUpdate = true;
+        }
+        if (doorMatR.map !== latestFace3Tex) {
+          doorMatR.map = latestFace3Tex;
+          doorMatR.needsUpdate = true;
+        }
+
+        // Reset the 4 framing walls cleanly into an archway frame
+        for (let i = 0; i < cubePanels.length; i++) {
+          const panel = cubePanels[i];
+          const xf = faceTransforms[i];
+          panel.group.position.copy(panel.basePos);
+          panel.group.rotation.set(xf.rot[0], xf.rot[1], xf.rot[2]);
+        }
+
+        // Swap front face seamlessly into the two hinged doors & clear rear core so the tunnel shines straight through!
+        const hasExtDoor = typeof extDoorSwing === 'number';
+        const doorProgress = hasExtDoor
+          ? THREE.MathUtils.clamp(extDoorSwing, 0, 1)
+          : THREE.MathUtils.clamp((u2 - 0.04) / 0.62, 0, 1);
+        const showDoors = u2 > 0.015 || doorProgress > 0.01 || extDoorShake > 0.01;
+        vaultDoorsGroup.visible = showDoors;
+        cubePanels[3].group.visible = !showDoors;
+        cubePanels[2].group.visible = u2 < 0.08 && doorProgress < 0.14;
+        innerCoreMesh.visible = u2 < 0.03 && doorProgress < 0.08;
+
+        const doorEased = doorProgress * doorProgress * (3 - 2 * doorProgress);
+        const rattle = extDoorShake > 0.005 ? Math.sin(animClock * 52) * extDoorShake * 0.09 : 0;
+        const swingAngle = Math.max(0, doorEased * 2.08); // ~119 degrees open!
+        doorPivotL.rotation.y = -swingAngle - Math.abs(rattle) * 0.35;
+        doorPivotR.rotation.y = swingAngle + Math.abs(rattle) * 0.35;
+
+        // Playful refusal shake when she clicks "No" on "Proceed with Rick?"
+        if (extDoorShake > 0.005) {
+          cubeGroup.position.x = Math.sin(animClock * 58) * extDoorShake * 0.22;
+          cubeGroup.rotation.z += Math.sin(animClock * 44) * extDoorShake * 0.035;
+        }
+
+        // Widen doorway subtly as we walk through the arched walls straight into the dark tunnel
+        const frameScale = 1 + smoothU2 * 0.42;
+        cubeGroup.scale.set(frameScale, frameScale, 1 + smoothU2 * 0.2);
+
+        const portalFade = u2 < 0.58 ? 1 : Math.max(0, 1 - (u2 - 0.58) / 0.36);
         cubeGroup.visible = u2 < 0.94;
-        const portalFade = u2 < 0.62 ? 1 : Math.max(0, 1 - (u2 - 0.62) / 0.32);
-        applyCubeSplit(splitU, portalFade);
+        seamGlowMat.opacity = (0.45 + extDoorShake * 0.45) * portalFade;
+        setCubeMaterialsAlpha(portalFade);
 
-        camera.position.set(0, THREE.MathUtils.lerp(0.14, 0, smoothU2), zoomZ);
-        camera.lookAt(0, 0, zoomZ - 14);
+        const zoomZ = THREE.MathUtils.lerp(startZ, -1.1, smoothU2);
+        targetFov =
+          THREE.MathUtils.lerp(isNarrow ? 44 : 38, isNarrow ? 56 : 52, smoothU2) +
+          (isPlaying ? sample.bass * 1.1 : 0);
+
+        // Smooth camera glide right between the open doors onto the exact start of the stone tunnel
+        tunnelCurve.getPointAt(0, _pos);
+        tunnelCurve.getPointAt(0.065, _lookPos);
+        tunnelCurve.getTangentAt(0, _tan);
+        const curveBlend = THREE.MathUtils.smoothstep(u2, 0.38, 1.0);
+        camera.position.set(
+          THREE.MathUtils.lerp(0, _pos.x, curveBlend),
+          THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.14, 0, smoothU2), _pos.y, curveBlend),
+          THREE.MathUtils.lerp(zoomZ, _pos.z, curveBlend),
+        );
+        _toPortrait.set(0, 0, zoomZ - 14).lerp(_lookPos, curveBlend);
+        camera.lookAt(_toPortrait);
+        camera.rotation.z += -_tan.x * 0.28 * curveBlend;
       } else if (p <= actTunnelEnd) {
         cubeGroup.visible = false;
         const u3 = (p - act2End) / (actTunnelEnd - act2End);
@@ -1336,14 +1890,15 @@ export function createJourneyWorld(
         tunnelCurve.getTangentAt(u3, _tan);
 
         camera.position.copy(_pos);
-        camera.position.y += Math.sin(animClock * 2.1) * 0.025 * sample.bass;
+        camera.position.y += Math.sin(animClock * 1.2) * 0.018;
         camera.lookAt(_lookPos);
-        camera.rotation.z += -_tan.x * 0.44;
-        targetFov = (isNarrow ? 58 : 54) + sample.bass * 3.5;
+        camera.rotation.z += -_tan.x * 0.28;
+        targetFov = (isNarrow ? 56 : 52) + (isPlaying ? sample.bass * 1.6 : 0);
       } else if (p <= actBookEnd) {
         cubeGroup.visible = false;
-        const u4 = Math.min(1, (p - actTunnelEnd) / 0.055);
-        const smoothU4 = u4 * u4 * (3 - 2 * u4);
+        // Quintic zero-jerk ease seamlessly gliding from exact tunnel exit (0, 0, -128) right onto the open book
+        const u4 = Math.min(1, (p - actTunnelEnd) / 0.08);
+        const smoothU4 = u4 * u4 * u4 * (u4 * (u4 * 6 - 15) + 10);
 
         const dims = passport3d.getBookDimensions();
         const openFactor = passport3d.getOpenFactor();
@@ -1361,16 +1916,26 @@ export function createJourneyWorld(
         const zForH = activeH / (2 * vTan * heightFill);
         const fitZ = Math.max(zForW, zForH) + (isNarrow ? 0.08 : 0.3);
 
-        const camZ = THREE.MathUtils.lerp(22, fitZ, smoothU4);
-        const camY = THREE.MathUtils.lerp(1.2, 0.04, smoothU4);
-        const camX = THREE.MathUtils.lerp(-2.4, 0, smoothU4);
+        // Start from exact tunnel exit coordinates so ZERO position/angle/FOV jump occurs
+        tunnelCurve.getPointAt(1, _pos);
+        tunnelCurve.getTangentAt(1, _tan);
+        const camX = THREE.MathUtils.lerp(_pos.x, 0, smoothU4);
+        const camY = THREE.MathUtils.lerp(_pos.y, 0.04, smoothU4);
+        const camZ = THREE.MathUtils.lerp(_pos.z, auroraCenterZ + fitZ, smoothU4);
 
-        camera.position.set(camX, camY, auroraCenterZ + camZ);
-        camera.lookAt(0, 0, auroraCenterZ);
-        targetFov = baseFovDeg + sample.beatPulse * 0.35;
+        camera.position.set(camX, camY, camZ);
+        _toPortrait.set(_pos.x + _tan.x * 16, _pos.y + _tan.y * 16, _pos.z + _tan.z * 16);
+        _lookPos.set(0, 0, auroraCenterZ);
+        _toPortrait.lerp(_lookPos, smoothU4);
+        camera.lookAt(_toPortrait);
+        camera.rotation.z += -_tan.x * 0.28 * (1 - smoothU4);
+        targetFov = THREE.MathUtils.lerp(isNarrow ? 56 : 52, baseFovDeg, smoothU4);
       } else {
-        // EXIT ACT (0.955..1.00): Come back outside the cube & watch the 6 split faces seal shut!
-        const uExit = THREE.MathUtils.clamp((p - actBookEnd) / (1 - actBookEnd), 0, 1);
+        // AUTO EXIT ACT (0.955..1.00): Self-driven wall-clock return outside the cube & sealing all 6 faces shut!
+        const uExit =
+          typeof autoCubeExitP === 'number'
+            ? THREE.MathUtils.clamp(autoCubeExitP, 0, 1)
+            : THREE.MathUtils.clamp((p - actBookEnd) / (1 - actBookEnd), 0, 1);
         const smoothExit = uExit * uExit * (3 - 2 * uExit);
 
         cubeGroup.visible = true;
@@ -1380,8 +1945,8 @@ export function createJourneyWorld(
         cubeGroup.quaternion.slerp(exitQuat, 1 - Math.exp(-8 * dt));
 
         // Start split wide open around us, then close smoothly shut as we pull back outside
-        const exitSplit = 1 - THREE.MathUtils.smoothstep(uExit, 0.25, 0.96);
-        const exitAlpha = THREE.MathUtils.smoothstep(uExit, 0.04, 0.32);
+        const exitSplit = 1 - THREE.MathUtils.smoothstep(uExit, 0.22, 0.95);
+        const exitAlpha = THREE.MathUtils.smoothstep(uExit, 0.02, 0.28);
         applyCubeSplit(exitSplit, exitAlpha);
 
         const endCamZ = isNarrow ? 8.6 : 7.05;
@@ -1401,40 +1966,58 @@ export function createJourneyWorld(
       // -----------------------------------------------------------------------
       // TUNNEL GATES, STARS & 4 REAL 3D PORTRAIT SCULPTURES (Acts 2..4)
       // -----------------------------------------------------------------------
-      const showTunnel = p > 0.32 && p < 0.88;
+      const showTunnel = p > 0.28 && p < 0.84;
       tunnelGroup.visible = showTunnel;
       if (showTunnel) {
+        // Smooth entrance/exit fade for the architectural dark-to-light walls
+        const shellIn = THREE.MathUtils.smoothstep(p, 0.29, 0.42);
+        const shellOut = 1 - THREE.MathUtils.smoothstep(p, 0.73, 0.82);
+        const tunnelFade = shellIn * shellOut;
+        pipeShellUniforms.uTime.value = animClock;
+        pipeShellUniforms.uBeat.value = isPlaying ? sample.beatPulse : 0;
+        pipeShellUniforms.uOpacity.value = tunnelFade;
+
+        tubeMatA.opacity = 0.65 * tunnelFade;
+        tubeMatB.opacity = 0.65 * tunnelFade;
+        gateMat.opacity = 0.78 * tunnelFade;
+        bulbGlassMat.opacity = 0.94 * tunnelFade;
+        bulbHaloMat.opacity = (0.64 + (isPlaying ? sample.beatPulse * 0.14 : 0) + Math.sin(animClock * 1.4) * 0.05) * tunnelFade;
+        for (let i = 0; i < bulbHalos.length; i++) {
+          const hs = 2.3 + Math.sin(animClock * 1.3 + i * 1.4) * 0.18 + (isPlaying ? sample.beatPulse * 0.22 : 0);
+          bulbHalos[i].scale.set(hs, hs, 1);
+        }
+        for (let i = 0; i < bulbLights.length; i++) {
+          bulbLights[i].intensity = (17 + Math.sin(animClock * 1.2 + i) * 1.6 + (isPlaying ? sample.beatPulse * 3.0 : 0)) * tunnelFade;
+        }
+
         for (let i = 0; i < gateCount; i++) {
           const t = (i + 1) / (gateCount + 1);
           tunnelCurve.getPointAt(t, _pos);
           tunnelCurve.getTangentAt(t, _tan);
           _quat.setFromUnitVectors(_zAxis, _tan);
-          _tmpV.set(0, 0, animClock * 0.25 + i * 0.3);
-          _euler.set(_tmpV.x, _tmpV.y, _tmpV.z);
-          _deltaQ.setFromEuler(_euler);
-          _quat.multiply(_deltaQ);
-          const gateScale = 1 + sample.beatPulse * 0.1 + Math.sin(animClock * 1.4 + i) * 0.05;
-          _scl.set(gateScale, gateScale, 1);
+          _scl.set(1, 1, 1);
           _mat4.compose(_pos, _quat, _scl);
           gatesMesh.setMatrixAt(i, _mat4);
         }
         gatesMesh.instanceMatrix.needsUpdate = true;
 
+        starMat.opacity = 0.72 * tunnelFade;
         for (let i = 0; i < starCount; i++) {
           const s = starSeeds[i];
-          const twinkle = s.scale * (0.75 + sample.treble * 0.85 + sample.beatPulse * 0.45);
+          const twinkle = s.scale * (0.72 + 0.28 * Math.sin(animClock * 1.1 + s.phase));
           _pos.set(
-            s.x + Math.sin(animClock * 0.7 + s.phase) * 0.18,
-            s.y + Math.cos(animClock * 0.6 + s.phase) * 0.18,
+            s.x + Math.sin(animClock * 0.45 + s.phase) * 0.14,
+            s.y + Math.cos(animClock * 0.38 + s.phase) * 0.14,
             s.z,
           );
-          _euler.set(animClock * 0.5 + s.phase, animClock * 0.4, 0);
+          _euler.set(animClock * 0.3 + s.phase, animClock * 0.25, 0);
           _quat.setFromEuler(_euler);
           _scl.setScalar(twinkle);
           _mat4.compose(_pos, _quat, _scl);
           starsMesh.setMatrixAt(i, _mat4);
         }
         starsMesh.instanceMatrix.needsUpdate = true;
+        void _tmpV;
 
         for (let idx = 0; idx < gallerySculptures.length; idx++) {
           const sc = gallerySculptures[idx];
@@ -1492,22 +2075,40 @@ export function createJourneyWorld(
         particleUniforms.uTreble.value = sample.treble;
         particleUniforms.uBeat.value = sample.beatPulse;
 
-        // Fade in the 3D book over smoked obsidian desk, then fade out gracefully before exiting the cube
-        const passportFadeIn = THREE.MathUtils.smoothstep(p, 0.73, 0.785);
+        // Fade the monumental Portrait Sanctuary Wall smoothly in across the far end of the ripples
+        const wallFadeIn = THREE.MathUtils.smoothstep(p, 0.68, 0.785);
+        const wallFadeOut = 1 - THREE.MathUtils.smoothstep(p, 0.942, 0.968);
+        const wallVis = wallFadeIn * wallFadeOut;
+        wallPortraitUniforms.uOpacity.value = wallVis;
+        wallPortraitUniforms.uTime.value = animClock;
+        wallPortraitUniforms.uBeat.value = isPlaying ? sample.beatPulse : 0;
+        wallBackMat.opacity = wallVis * 0.56;
+        wallCrownMat.opacity = wallVis * 0.42;
+
+        // Self-driven feather-slow falling Book entrance (no choppy scroll scrub!)
+        const invRev = 1 - bookRev;
+        const dropEase = 1 - Math.pow(invRev, 4.2); // smooth slow deceleration like silk settling on water
+        const fadeEase = THREE.MathUtils.smoothstep(bookRev, 0.0, 0.52);
+        const bookDropY = (1 - dropEase) * 4.9;
+        const bookDropPitch = (1 - dropEase) * -0.34;
+        const bookDropRoll = (1 - dropEase) * 0.14 * Math.sin(invRev * Math.PI * 0.8 + 0.35);
+        const bookDropScale = THREE.MathUtils.lerp(0.84, 1.0, dropEase);
+        passport3d.setDropPose(bookDropY, bookDropPitch, bookDropRoll, bookDropScale);
+
         const passportFadeOut = 1 - THREE.MathUtils.smoothstep(p, 0.945, 0.966);
-        const passportReveal = passportFadeIn * passportFadeOut;
+        const passportReveal = fadeEase * passportFadeOut;
         passport3d.setVisibility(passportReveal);
 
         // Calm, unhurried scroll-driven page opening & turning across all 7 spreads
-        if (p >= 0.75 && p <= 0.955) {
+        if (p >= 0.79 && p <= 0.955) {
           let scrollSpread = 0;
-          if (p >= 0.93) scrollSpread = 7;
-          else if (p >= 0.908) scrollSpread = 6;
-          else if (p >= 0.886) scrollSpread = 5;
-          else if (p >= 0.864) scrollSpread = 4;
-          else if (p >= 0.842) scrollSpread = 3;
-          else if (p >= 0.82) scrollSpread = 2;
-          else if (p >= 0.795) scrollSpread = 1;
+          if (p >= 0.935) scrollSpread = 7;
+          else if (p >= 0.916) scrollSpread = 6;
+          else if (p >= 0.896) scrollSpread = 5;
+          else if (p >= 0.876) scrollSpread = 4;
+          else if (p >= 0.856) scrollSpread = 3;
+          else if (p >= 0.836) scrollSpread = 2;
+          else if (p >= 0.816) scrollSpread = 1;
           passport3d.setScrollSpread(scrollSpread);
         } else if (p > 0.955) {
           // Close the book cleanly in reverse before exiting out the split cube
@@ -1543,6 +2144,13 @@ export function createJourneyWorld(
       photoPlaneGeo.dispose();
       seamPlaneGeo.dispose();
       panelBackGeo.dispose();
+      doorGeoL.dispose();
+      doorGeoR.dispose();
+      doorBackGeo.dispose();
+      doorTrimGeo.dispose();
+      doorTrimMat.dispose();
+      doorMatL.dispose();
+      doorMatR.dispose();
       panelEdgeMat.dispose();
       seamGlowMat.dispose();
       portalRingGeoA.dispose();
@@ -1560,10 +2168,20 @@ export function createJourneyWorld(
       haloInnerMat.dispose();
       haloRippleGeo.dispose();
       haloRippleMat.dispose();
+      pipeShellGeo.dispose();
+      pipeShellMat.dispose();
       tubeGeoA.dispose();
       tubeGeoB.dispose();
       tubeMatA.dispose();
       tubeMatB.dispose();
+      cordGeo.dispose();
+      cordMat.dispose();
+      socketGeo.dispose();
+      socketMat.dispose();
+      bulbGlassGeo.dispose();
+      bulbGlassMat.dispose();
+      bulbHaloTex.dispose();
+      bulbHaloMat.dispose();
       gateGeo.dispose();
       gateMat.dispose();
       starGeo.dispose();
@@ -1583,6 +2201,13 @@ export function createJourneyWorld(
       oceanMat.dispose();
       curtainGeo.dispose();
       curtainMat.dispose();
+      wallCurveGeo.dispose();
+      wallBackGeo.dispose();
+      wallBackMat.dispose();
+      wallPortraitMat.dispose();
+      wallPortraitTex?.dispose();
+      wallCrownGeo.dispose();
+      wallCrownMat.dispose();
       particleGeo.dispose();
       particleMat.dispose();
       passport3d.dispose();

@@ -1,6 +1,7 @@
 import {drawBloodHeart, drawCrimsonRose, drawInkKnot} from '../art/crimsonInkArt.ts';
 import type {WaveformSample} from '../audio/waveformEngine.ts';
 import {getAppEnv} from '../config/appEnv.ts';
+import {createHeartFinale3D} from '../three/heartFinale3d.ts';
 
 export interface EndingFinaleController {
   element: HTMLElement;
@@ -192,6 +193,108 @@ export function createEndingFinale(callbacks: {
         </article>
       </div>
 
+      <!-- Show-Stopping Interactive 3D Sculpted Love Heart -->
+      <div class="ending-heart3d-showcase" data-heart3d-showcase aria-label="Interactive 3D Heart">
+        <div class="ending-heart3d-stage">
+          <div class="ending-heart3d-mount" data-heart3d-mount></div>
+
+          <!-- Realistic feathered arrow streaking across the heart carrying I LOVE YOU MISH -->
+          <div class="cupid-arrow-track" data-cupid-arrow aria-live="polite" aria-hidden="true">
+            <svg class="cupid-arrow-svg" viewBox="0 0 820 120" focusable="false">
+              <defs>
+                <linearGradient id="arrow-shaft-wood" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#a16236" />
+                  <stop offset="45%" stop-color="#6b3818" />
+                  <stop offset="100%" stop-color="#3b1d0b" />
+                </linearGradient>
+                <linearGradient id="arrow-gold-grad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#fff4c4" />
+                  <stop offset="45%" stop-color="#eab354" />
+                  <stop offset="100%" stop-color="#9a6418" />
+                </linearGradient>
+                <linearGradient id="arrow-blade-grad" x1="0" y1="0" x2="1" y2="0.4">
+                  <stop offset="0%" stop-color="#9e1b32" />
+                  <stop offset="50%" stop-color="#f43f5e" />
+                  <stop offset="100%" stop-color="#fde68a" />
+                </linearGradient>
+                <linearGradient id="arrow-feather-top" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#fff7ed" />
+                  <stop offset="55%" stop-color="#fda4af" />
+                  <stop offset="100%" stop-color="#be123c" />
+                </linearGradient>
+                <linearGradient id="arrow-banner-silk" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#5c0b1e" stop-opacity="0.94" />
+                  <stop offset="50%" stop-color="#8f1530" stop-opacity="0.96" />
+                  <stop offset="100%" stop-color="#5c0b1e" stop-opacity="0.94" />
+                </linearGradient>
+                <filter id="arrow-glow" x="-15%" y="-35%" width="130%" height="170%">
+                  <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#fb7185" flood-opacity="0.58" />
+                </filter>
+              </defs>
+
+              <g filter="url(#arrow-glow)">
+                <!-- Realistic layered tail fletching feathers -->
+                <path d="M18,54 C42,24 98,18 148,50 L118,56 L30,56 Z" fill="url(#arrow-feather-top)" />
+                <path d="M18,66 C42,96 98,102 148,70 L118,64 L30,64 Z" fill="url(#arrow-feather-top)" />
+                <!-- Individual feather barb slits -->
+                <g stroke="rgba(90, 12, 32, 0.55)" stroke-width="1.2">
+                  <line x1="46" y1="34" x2="54" y2="54" />
+                  <line x1="66" y1="28" x2="74" y2="54" />
+                  <line x1="88" y1="27" x2="96" y2="54" />
+                  <line x1="110" y1="33" x2="116" y2="54" />
+                  <line x1="46" y1="86" x2="54" y2="66" />
+                  <line x1="66" y1="92" x2="74" y2="66" />
+                  <line x1="88" y1="93" x2="96" y2="66" />
+                  <line x1="110" y1="87" x2="116" y2="66" />
+                </g>
+
+                <!-- Burnished gold nock cap & wrapping rings -->
+                <rect x="8" y="53" width="14" height="14" rx="4" fill="url(#arrow-gold-grad)" />
+                <rect x="142" y="53" width="8" height="14" rx="2" fill="url(#arrow-gold-grad)" />
+
+                <!-- Hand-turned polished wooden arrow shaft -->
+                <rect x="16" y="55" width="714" height="10" rx="5" fill="url(#arrow-shaft-wood)" />
+                <line x1="20" y1="57.5" x2="722" y2="57.5" stroke="rgba(255, 232, 200, 0.42)" stroke-width="1.5" />
+
+                <!-- Crimson silk banner tied cleanly onto the shaft bearing I LOVE YOU MISH -->
+                <path
+                  d="M174,36 L658,36 C672,36 672,84 658,84 L174,84 C162,84 162,36 174,36 Z"
+                  fill="url(#arrow-banner-silk)"
+                  stroke="url(#arrow-gold-grad)"
+                  stroke-width="2"
+                />
+                <!-- Ribbon tie rings -->
+                <rect x="166" y="51" width="10" height="18" rx="3" fill="url(#arrow-gold-grad)" />
+                <rect x="656" y="51" width="10" height="18" rx="3" fill="url(#arrow-gold-grad)" />
+
+                <text
+                  data-arrow-text
+                  x="416"
+                  y="69"
+                  text-anchor="middle"
+                  fill="#fff7db"
+                  font-family="Fraunces, Cormorant, Georgia, serif"
+                  font-weight="700"
+                  font-size="31"
+                  letter-spacing="5"
+                >I Rick</text>
+
+                <!-- Gold ferrule collar joining shaft to sculpted arrowhead -->
+                <rect x="716" y="51" width="18" height="18" rx="3" fill="url(#arrow-gold-grad)" />
+
+                <!-- Razor-sculpted crimson & champagne-gold broadhead arrowhead -->
+                <path d="M726,60 L712,26 L806,60 L712,94 Z" fill="url(#arrow-blade-grad)" stroke="#fff4c4" stroke-width="1.4" />
+                <path d="M726,60 L806,60 L716,44 Z" fill="rgba(255, 252, 240, 0.32)" />
+                <line x1="726" y1="60" x2="806" y2="60" stroke="#fffbeb" stroke-width="1.2" opacity="0.7" />
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <p class="ending-heart3d-caption" data-heart3d-caption>Click my heart to continue</p>
+        <span class="ending-heart3d-hint" data-heart3d-hint>Drag to turn · Tap the heart</span>
+      </div>
+
       <!-- Quiet Editorial Footer Navigation -->
       <footer class="ending-footer">
         <div class="ending-footer-links">
@@ -199,7 +302,20 @@ export function createEndingFinale(callbacks: {
           <span class="ending-footer-dot" aria-hidden="true">·</span>
           <button type="button" class="ending-text-btn" data-replay-top>Replay from the beginning &uarr;</button>
         </div>
-        <p class="ending-dedication">${escapeHtml(env.ENDING_FOOTER_LINE)}</p>
+        <div class="ending-cuboid-stage" aria-label="In love with a counselling psychologist. Made with love by Rick. Visit Rick at rickdeazer.com.">
+          <div class="ending-cuboid">
+            <span class="ending-cuboid-face ending-cuboid-face--front">In love with a counselling psychologist</span>
+            <span class="ending-cuboid-face ending-cuboid-face--top">Made with love by Rick</span>
+            <a
+              href="https://rickdeazer.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="ending-cuboid-face ending-cuboid-face--back ending-cuboid-link"
+              aria-label="Visit Rick portfolio at rickdeazer.com"
+            >Visit Rick <span aria-hidden="true">&nearr;</span></a>
+            <span class="ending-cuboid-face ending-cuboid-face--bottom">Made with love by Rick</span>
+          </div>
+        </div>
       </footer>
     </div>
   `;
@@ -241,6 +357,101 @@ export function createEndingFinale(callbacks: {
   const letterCard = section.querySelector('[data-letter-card]') as HTMLElement;
   const jumpBookBtn = section.querySelector('[data-jump-book]') as HTMLButtonElement;
   const replayTopBtn = section.querySelector('[data-replay-top]') as HTMLButtonElement;
+  const heartMount = section.querySelector('[data-heart3d-mount]') as HTMLElement;
+  const heartArrow = section.querySelector('[data-cupid-arrow]') as HTMLElement | null;
+  const heartArrowText = section.querySelector('[data-arrow-text]') as SVGTextElement | null;
+  const heartCaption = section.querySelector('[data-heart3d-caption]') as HTMLElement | null;
+  const heartHint = section.querySelector('[data-heart3d-hint]') as HTMLElement | null;
+
+  const arrowMessages = ['I Rick', 'Loves You Mish', 'So so much'];
+  let arrowStage = 0;
+  let arrowQueue: string[] = [];
+  let arrowFlying = false;
+  let arrowFallbackTimer: number | null = null;
+
+  const finishArrowFlight = () => {
+    if (arrowFallbackTimer !== null) {
+      window.clearTimeout(arrowFallbackTimer);
+      arrowFallbackTimer = null;
+    }
+    arrowFlying = false;
+    if (heartArrow) {
+      heartArrow.classList.remove('is-flying');
+      heartArrow.setAttribute('aria-hidden', 'true');
+    }
+    if (arrowQueue.length > 0) {
+      window.setTimeout(launchNextArrow, 180);
+    }
+  };
+
+  const launchNextArrow = () => {
+    if (arrowFlying || arrowQueue.length === 0 || !heartArrow) return;
+    const nextMsg = arrowQueue.shift();
+    if (!nextMsg) return;
+    arrowFlying = true;
+    if (heartArrowText) {
+      heartArrowText.textContent = nextMsg;
+      heartArrowText.setAttribute(
+        'font-size',
+        nextMsg.length > 12 ? '29' : '34',
+      );
+    }
+    heartArrow.setAttribute('aria-hidden', 'false');
+    heartArrow.classList.remove('is-flying');
+    void heartArrow.offsetWidth;
+    heartArrow.classList.add('is-flying');
+    arrowFallbackTimer = window.setTimeout(finishArrowFlight, 5600);
+  };
+
+  heartArrow?.addEventListener('animationend', finishArrowFlight);
+
+  const heart3d = createHeartFinale3D(heartMount, {
+    onTap: () => {
+      const idx = arrowStage % arrowMessages.length;
+      arrowStage += 1;
+      arrowQueue.push(arrowMessages[idx]);
+      launchNextArrow();
+
+      if (heartCaption) {
+        if (idx === 0) {
+          heartCaption.textContent = 'Click again… (2 of 3)';
+          heartCaption.classList.add('is-unlocked');
+        } else if (idx === 1) {
+          heartCaption.textContent = 'One last click… (3 of 3)';
+          heartCaption.classList.add('is-unlocked');
+        } else {
+          heartCaption.textContent = 'My heart, always yours';
+          heartCaption.classList.add('is-unlocked');
+        }
+      }
+      if (heartHint) {
+        heartHint.textContent =
+          idx < 2
+            ? 'Wait for the arrow to pass, or tap to queue next'
+            : 'Tap anytime to replay the three arrows';
+      }
+    },
+    onReset: () => {
+      arrowQueue = [];
+      arrowStage = 0;
+      arrowFlying = false;
+      if (arrowFallbackTimer !== null) {
+        window.clearTimeout(arrowFallbackTimer);
+        arrowFallbackTimer = null;
+      }
+      if (heartArrow) {
+        heartArrow.setAttribute('aria-hidden', 'true');
+        heartArrow.classList.remove('is-flying');
+      }
+      if (heartCaption) {
+        heartCaption.textContent = 'Click my heart to continue';
+        heartCaption.classList.remove('is-unlocked');
+      }
+      if (heartHint) {
+        heartHint.textContent = 'Drag to turn · Tap the heart';
+      }
+    },
+  });
 
   const tDays = section.querySelector('[data-t-days]') as HTMLElement | null;
   const tHours = section.querySelector('[data-t-hours]') as HTMLElement | null;
@@ -703,9 +914,14 @@ export function createEndingFinale(callbacks: {
         ctx.fill();
       }
       ctx.globalAlpha = 1;
+      const heartRect = heartMount.getBoundingClientRect();
+      const heartVisible =
+        heartRect.top < window.innerHeight * 1.15 && heartRect.bottom > -120;
+      heart3d.tick(dt, sample, heartVisible);
     },
     destroy() {
       window.removeEventListener('resize', onResize);
+      heart3d.dispose();
     },
   };
 }

@@ -27,12 +27,51 @@ export interface AppEnvConfig {
   LAUNCH_REVEAL_SUBTITLE: string;
   LAUNCH_REVEAL_YEAR: string;
 
+  HERO_PORTRAIT_URL: string;
+
+  CUBE_IMAGE_1_FRONT_URL: string;
+  CUBE_IMAGE_2_RIGHT_URL: string;
+  CUBE_IMAGE_3_BACK_URL: string;
+  CUBE_IMAGE_4_LEFT_URL: string;
+  CUBE_IMAGE_5_TOP_URL: string;
+  CUBE_IMAGE_6_BOTTOM_URL: string;
+
+  TUNNEL_IMAGE_1_URL: string;
+  TUNNEL_IMAGE_2_URL: string;
+  TUNNEL_IMAGE_3_URL: string;
+  TUNNEL_IMAGE_4_URL: string;
+
+  SANCTUARY_WALL_IMAGE_URL: string;
+
+  STORY_IMAGE_1_URL: string;
+  STORY_IMAGE_2_URL: string;
+  STORY_IMAGE_3_URL: string;
+
+  BOOK_ID_PORTRAIT_URL: string;
+  BOOK_POLAROID_1_URL: string;
+  BOOK_POLAROID_2_URL: string;
+  BOOK_POLAROID_3_URL: string;
+  BOOK_POLAROID_4_URL: string;
+
+  BOOK_FRONT_COVER_URL: string;
+  BOOK_BACK_COVER_URL: string;
+  BOOK_SPINE_URL: string;
+  BOOK_PAGE_1_PORTRAIT_URL: string;
+  BOOK_PAGE_3_LEFT_URL: string;
+  BOOK_PAGE_3_RIGHT_TOP_URL: string;
+  BOOK_PAGE_3_RIGHT_BOTTOM_URL: string;
+  BOOK_PAGE_4_RIGHT_URL: string;
+  BOOK_LAST_PAGE_HEART_URL: string;
+
   BOOK_VIDEO_1_URL: string;
   BOOK_VIDEO_2_URL: string;
+  AUDIO_PAGE_FLIP_URL: string;
 
   POEM_TITLE: string;
   POEM_EYEBROW: string;
   POEM_SIGNATURE: string;
+
+  DOOR_NO_MESSAGES: string[];
 
   ENDING_EYEBROW: string;
   ENDING_HEADLINE_LEAD: string;
@@ -85,12 +124,77 @@ export const DEFAULT_APP_ENV: AppEnvConfig = {
   LAUNCH_REVEAL_SUBTITLE: 'A gift from RickDeazer',
   LAUNCH_REVEAL_YEAR: '2027',
 
+  HERO_PORTRAIT_URL:
+    'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=960&q=85',
+
+  CUBE_IMAGE_1_FRONT_URL:
+    'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=900&q=85',
+  CUBE_IMAGE_2_RIGHT_URL:
+    'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=900&q=85',
+  CUBE_IMAGE_3_BACK_URL:
+    'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=900&q=85',
+  CUBE_IMAGE_4_LEFT_URL:
+    'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=900&q=85',
+  CUBE_IMAGE_5_TOP_URL:
+    'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?auto=format&fit=crop&w=900&q=85',
+  CUBE_IMAGE_6_BOTTOM_URL:
+    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=85',
+
+  TUNNEL_IMAGE_1_URL:
+    'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=800&q=85',
+  TUNNEL_IMAGE_2_URL:
+    'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=800&q=85',
+  TUNNEL_IMAGE_3_URL:
+    'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=85',
+  TUNNEL_IMAGE_4_URL:
+    'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?auto=format&fit=crop&w=800&q=85',
+
+  SANCTUARY_WALL_IMAGE_URL:
+    'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=800&q=85',
+
+  STORY_IMAGE_1_URL:
+    'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=850&q=85',
+  STORY_IMAGE_2_URL:
+    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=850&q=85',
+  STORY_IMAGE_3_URL:
+    'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=850&q=85',
+
+  BOOK_ID_PORTRAIT_URL:
+    'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=700&q=85',
+  BOOK_POLAROID_1_URL:
+    'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=700&q=85',
+  BOOK_POLAROID_2_URL:
+    'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=700&q=85',
+  BOOK_POLAROID_3_URL:
+    'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=700&q=85',
+  BOOK_POLAROID_4_URL:
+    'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?auto=format&fit=crop&w=700&q=85',
+
+  BOOK_FRONT_COVER_URL: '',
+  BOOK_BACK_COVER_URL: '',
+  BOOK_SPINE_URL: '',
+  BOOK_PAGE_1_PORTRAIT_URL: '',
+  BOOK_PAGE_3_LEFT_URL: '',
+  BOOK_PAGE_3_RIGHT_TOP_URL: '',
+  BOOK_PAGE_3_RIGHT_BOTTOM_URL: '',
+  BOOK_PAGE_4_RIGHT_URL: '',
+  BOOK_LAST_PAGE_HEART_URL: '',
+
   BOOK_VIDEO_1_URL: '',
   BOOK_VIDEO_2_URL: '',
+  AUDIO_PAGE_FLIP_URL: '',
 
   POEM_TITLE: 'For You',
   POEM_EYEBROW: 'A Poem · After the Last Page',
   POEM_SIGNATURE: '— Yours, always',
+
+  DOOR_NO_MESSAGES: [
+    'Nice try… this door only opens with Rick.',
+    'Still locked! It knows you belong beside Rick.',
+    'The door shook its head — try saying Yes this time.',
+    'Even the hinges are rooting for us, Mish.',
+    'No sneaking around it… come walk with Rick.',
+  ],
 
   ENDING_EYEBROW: 'The Final Chapter · MMXXVI',
   ENDING_HEADLINE_LEAD: 'This is the end,',
@@ -146,6 +250,12 @@ export function getAppEnv(): AppEnvConfig {
   }
   if (!Array.isArray(merged.ENDING_FINAL_LETTER_BODY) || merged.ENDING_FINAL_LETTER_BODY.length === 0) {
     merged.ENDING_FINAL_LETTER_BODY = DEFAULT_APP_ENV.ENDING_FINAL_LETTER_BODY;
+  }
+  if (!Array.isArray(merged.DOOR_NO_MESSAGES) || merged.DOOR_NO_MESSAGES.length === 0) {
+    merged.DOOR_NO_MESSAGES = DEFAULT_APP_ENV.DOOR_NO_MESSAGES;
+  } else {
+    const cleaned = merged.DOOR_NO_MESSAGES.map((m) => String(m ?? '').trim()).filter(Boolean);
+    merged.DOOR_NO_MESSAGES = cleaned.length > 0 ? cleaned : DEFAULT_APP_ENV.DOOR_NO_MESSAGES;
   }
   return merged;
 }

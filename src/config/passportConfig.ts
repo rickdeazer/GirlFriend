@@ -1,7 +1,12 @@
+import {DEFAULT_APP_ENV, getAppEnv} from './appEnv.ts';
+
 /**
  * Single source of truth for the interactive 3D Love Passport.
  * Edit any name, portrait URL, monthly stamp, photo caption, vow, or letter here.
+ * Image URLs are read from `/public/env.js` first.
  */
+
+const appEnv = getAppEnv();
 
 export interface PassportMonthStamp {
   month: string; // 'JAN'..'DEC'
@@ -101,7 +106,7 @@ export const PASSPORT_DATA: PassportBookData = {
   mrzLine1: 'P<KENMISHELLE<<RICKDEAZER<HAPPY<BABE<<<<<<<<<',
   mrzLine2: '202601018F31122026<<NAIVASHA<<<LOVE<<<<<<08',
   idPortraitUrl:
-    'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=700&q=85',
+    appEnv.BOOK_ID_PORTRAIT_URL.trim() || DEFAULT_APP_ENV.BOOK_ID_PORTRAIT_URL,
   dedicationQuote:
     '“Before I ever wrote a line of code or wired a single relay, destiny was already drawing the circuit that would lead me straight to you.”',
   dedicationSign: '— Patrick Ngotho (RickDeazer)',
@@ -281,28 +286,28 @@ export const PASSPORT_DATA: PassportBookData = {
   ],
   polaroids: [
     {
-      url: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=700&q=85',
+      url: appEnv.BOOK_POLAROID_1_URL.trim() || DEFAULT_APP_ENV.BOOK_POLAROID_1_URL,
       caption: 'Where our story began',
       date: 'MAY 2026',
       tiltDeg: -3.2,
       tapeTone: 'gold',
     },
     {
-      url: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=700&q=85',
+      url: appEnv.BOOK_POLAROID_2_URL.trim() || DEFAULT_APP_ENV.BOOK_POLAROID_2_URL,
       caption: 'Late Night Talks',
       date: 'AUG 2026',
       tiltDeg: 3.4,
       tapeTone: 'rose',
     },
     {
-      url: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=700&q=85',
+      url: appEnv.BOOK_POLAROID_3_URL.trim() || DEFAULT_APP_ENV.BOOK_POLAROID_3_URL,
       caption: 'My favorite view in Kenya',
       date: 'OCT 2026',
       tiltDeg: -2.6,
       tapeTone: 'gold',
     },
     {
-      url: 'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?auto=format&fit=crop&w=700&q=85',
+      url: appEnv.BOOK_POLAROID_4_URL.trim() || DEFAULT_APP_ENV.BOOK_POLAROID_4_URL,
       caption: 'To infinity & beyond',
       date: 'DEC 2026',
       tiltDeg: 2.2,

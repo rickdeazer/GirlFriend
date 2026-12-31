@@ -116,13 +116,94 @@ window.APP_ENV = {
   LAUNCH_REVEAL_YEAR: '2027',
 
   // --------------------------------------------------------------------------
-  // 5. OPTIONAL MEDIA OVERRIDES (Leave '' to use local files in /src/assets/)
+  // 5. ALL IMAGES, VIDEOS & MEDIA PATHS
   // --------------------------------------------------------------------------
+  //  WHERE TO PUT YOUR OWN LOCAL FILES:
+  //   • Option A (Recommended for env.js — no rebuild needed!):
+  //     Put your files inside `/public/assets/` (for example:
+  //     `/public/assets/images/mishelle-1.jpg` or `/public/assets/videos/clip1.mp4`)
+  //     and reference them here as `'/assets/images/mishelle-1.jpg'`.
+  //   • Option B (Auto-detected local bundle):
+  //     Leave the variable `''` and drop files into `/src/assets/<folder>/`:
+  //       - /src/assets/cube/     (cube-1-front .. cube-6-bottom)
+  //       - /src/assets/tunnel/   (tunnel-1 .. tunnel-4)
+  //       - /src/assets/stories/  (story-1 .. story-3)
+  //       - /src/assets/book/     (book-front-cover, book-video-1.mp4, etc.)
+  //       - /src/assets/audio/    (background-song.mp3, page-flip.mp3)
+  //   • Option C: Paste any full https:// image or video URL directly below!
+  // --------------------------------------------------------------------------
+
+  /** Main hero portrait URL or '/assets/...' path. */
+  HERO_PORTRAIT_URL:
+    'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=960&q=85',
+
+  /** 6 photos on the spinning 3D Cube faces. */
+  CUBE_IMAGE_1_FRONT_URL:
+    'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=900&q=85',
+  CUBE_IMAGE_2_RIGHT_URL:
+    'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=900&q=85',
+  CUBE_IMAGE_3_BACK_URL:
+    'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=900&q=85',
+  CUBE_IMAGE_4_LEFT_URL:
+    'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=900&q=85',
+  CUBE_IMAGE_5_TOP_URL:
+    'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?auto=format&fit=crop&w=900&q=85',
+  CUBE_IMAGE_6_BOTTOM_URL:
+    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=85',
+
+  /** 4 gallery portraits floating inside the 3D tunnel. */
+  TUNNEL_IMAGE_1_URL:
+    'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=800&q=85',
+  TUNNEL_IMAGE_2_URL:
+    'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=800&q=85',
+  TUNNEL_IMAGE_3_URL:
+    'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=85',
+  TUNNEL_IMAGE_4_URL:
+    'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?auto=format&fit=crop&w=800&q=85',
+
+  /** Monumental curved sanctuary portrait wall rising behind the 3D book across the ripples. */
+  SANCTUARY_WALL_IMAGE_URL:
+    'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=800&q=85',
+
+  /** 3 editorial portrait photos inside the opening LOVE section. */
+  STORY_IMAGE_1_URL:
+    'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=850&q=85',
+  STORY_IMAGE_2_URL:
+    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=850&q=85',
+  STORY_IMAGE_3_URL:
+    'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=850&q=85',
+
+  /** 3D Book ID photo & 4 polaroids inside the book pages. */
+  BOOK_ID_PORTRAIT_URL:
+    'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=700&q=85',
+  BOOK_POLAROID_1_URL:
+    'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=700&q=85',
+  BOOK_POLAROID_2_URL:
+    'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=700&q=85',
+  BOOK_POLAROID_3_URL:
+    'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=700&q=85',
+  BOOK_POLAROID_4_URL:
+    'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?auto=format&fit=crop&w=700&q=85',
+
+  /** Optional 3D Book artwork overrides (leave '' to use built-in artwork or /src/assets/book/ files). */
+  BOOK_FRONT_COVER_URL: '',
+  BOOK_BACK_COVER_URL: '',
+  BOOK_SPINE_URL: '',
+  BOOK_PAGE_1_PORTRAIT_URL: '',
+  BOOK_PAGE_3_LEFT_URL: '',
+  BOOK_PAGE_3_RIGHT_TOP_URL: '',
+  BOOK_PAGE_3_RIGHT_BOTTOM_URL: '',
+  BOOK_PAGE_4_RIGHT_URL: '',
+  BOOK_LAST_PAGE_HEART_URL: '',
+
   /** Direct video URL or '/assets/...' path for Book Video 1. Allowed: URL string or ''. */
   BOOK_VIDEO_1_URL: '',
 
   /** Direct video URL or '/assets/...' path for Book Video 2. Allowed: URL string or ''. */
   BOOK_VIDEO_2_URL: '',
+
+  /** Optional custom page-flip sound URL or '/assets/...' path. Leave '' for built-in sound. */
+  AUDIO_PAGE_FLIP_URL: '',
 
   // --------------------------------------------------------------------------
   // 6. STANDALONE POEM SECTION (Appears automatically right after the book)
@@ -135,6 +216,21 @@ window.APP_ENV = {
 
   /** Closing signature beneath the Poem. Allowed: any string. */
   POEM_SIGNATURE: '— Yours, always',
+
+  // --------------------------------------------------------------------------
+  // 6B. TUNNEL DOOR "NO" MESSAGES ("Proceed with Rick?")
+  // --------------------------------------------------------------------------
+  /**
+   * Messages cycled through one by one each time she clicks "No" on the door.
+   * Allowed: array of strings (add or remove as many as you like).
+   */
+  DOOR_NO_MESSAGES: [
+    'Nice try… this door only opens with Rick.',
+    'Still locked! It knows you belong beside Rick.',
+    'The door shook its head — try saying Yes this time.',
+    'Even the hinges are rooting for us, Mish.',
+    'No sneaking around it… come walk with Rick.',
+  ],
 
   // --------------------------------------------------------------------------
   // 7. GRAND FINALE / ENDING SECTION (Appears right after the Poem)

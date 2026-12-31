@@ -249,14 +249,125 @@ export class WaveformEngine {
     return this.smoothed;
   }
 
+  private lastBeatIndex = -1;
+  private lastOnsetHigh = false;
+  private discoHue = 216;
+  private targetHue = 216;
+  private kickX = 0;
+  private kickY = 0;
+  private kickSkew = 0;
+  private spotAngle = 0;
+  private spotJumpX = 0;
+  private spotJumpY = 0;
+  private discAngle = 0;
+  private lastSyncTime = 0;
+
   public syncCssProperties(sample: WaveformSample): void {
+    const now = performance.now();
+    const dt = this.lastSyncTime > 0 ? Math.min(0.05, Math.max(0.001, (now - this.lastSyncTime) / 1000)) : 0.016;
+    this.lastSyncTime = now;
+
     const root = document.documentElement.style;
+    const playing = sample.isPlaying;
+
+    // Section base palette angles (luxury cobalt -> rose -> champagne -> teal -> electric crimson)
+    const sectionPalette: Record<SongSection, number[]> = {
+      intro: [215, 228, 338, 198],
+      verse: [222, 342, 265, 38],
+      chorus: [345, 218, 36, 178, 316],
+      bridge: [182, 248, 332, 42],
+      climax: [348, 38, 220, 312, 168],
+      outro: [218, 340, 44],
+    };
+
+    // Organic beat-indexed shifts so movement & color NEVER repeat identically
+    if (playing && sample.beatIndex !== this.lastBeatIndex) {
+      this.lastBeatIndex = sample.beatIndex;
+      const palette = sectionPalette[sample.section] || sectionPalette.chorus;
+      this.targetHue = palette[Math.abs(sample.beatIndex * 3 + Math.floor(sample.time * 0.7)) % palette.length];
+      // Alternating physical speaker-groove impulse
+      const angle = sample.beatIndex * 2.39996 + sample.time * 0.5;
+      const kickAmp = 0.55 + sample.bass * 0.9;
+      this.kickX = Math.cos(angle) * kickAmp * 5.2;
+      this.kickY = -Math.abs(Math.sin(angle * 0.7)) * kickAmp * 3.8;
+      this.kickSkew = Math.sin(angle * 1.7) * (0.4 + sample.onsetStrength * 1.25);
+    }
+
+    // Sharp transient onset spotlight snap
+    const onsetNow = playing && sample.onsetFlash > 0.62;
+    if (onsetNow && !this.lastOnsetHigh) {
+      this.spotJumpX = (Math.sin(sample.time * 7.3) * 0.5) * 34;
+      this.spotJumpY = (Math.cos(sample.time * 5.1) * 0.5) * 26;
+      const palette = sectionPalette[sample.section] || sectionPalette.chorus;
+      this.targetHue = palette[(this.lastBeatIndex + 1 + Math.floor(sample.treble * 4)) % palette.length];
+    }
+    this.lastOnsetHigh = onsetNow;
+
+    // Frame-rate independent smooth damping & decay
+    const decay = Math.exp(-7.2 * dt);
+    this.discoHue += (this.targetHue - this.discoHue) * (playing ? 1 - Math.exp(-5.0 * dt) : 1 - Math.exp(-1.5 * dt));
+    this.kickX *= decay;
+    this.kickY *= decay;
+    this.kickSkew *= decay;
+    this.spotJumpX *= Math.exp(-3.2 * dt);
+    this.spotJumpY *= Math.exp(-3.2 * dt);
+
+    if (playing) {
+      this.spotAngle += dt * (0.52 + sample.rms * 1.15 + sample.mid * 0.65);
+      this.discAngle = (this.discAngle + dt * (58 + sample.rms * 110 + sample.beatPulse * 95)) % 360;
+    }
+
+    const energy = playing ? Math.min(1, sample.bass * 0.55 + sample.onsetFlash * 0.45) : 0;
+    const kickScale = 1 + (sample.bass * sample.bass * 0.038 + sample.beatPulse * 0.026) * (playing ? 1 : 0);
+    const fontWght = Math.round(420 + (sample.bass * 260 + sample.beatPulse * 140) * (playing ? 1 : 0));
+    const fontSoft = Math.round(35 + sample.mid * 65 * (playing ? 1 : 0));
+    const fontTrack = (0.01 + sample.onsetFlash * 0.065 * (playing ? 1 : 0)).toFixed(4);
+
+    // 5 distinct virtual EQ bar bands for the upgraded vinyl audio button
+    const eq1 = playing ? Math.min(1, sample.bass * 1.05 + sample.beatPulse * 0.25) : 0;
+    const eq2 = playing ? Math.min(1, sample.bass * 0.58 + sample.mid * 0.55 + sample.onsetFlash * 0.22) : 0;
+    const eq3 = playing ? Math.min(1, sample.mid * 1.12 + sample.rms * 0.28) : 0;
+    const eq4 = playing ? Math.min(1, sample.mid * 0.52 + sample.treble * 0.68 + sample.onsetStrength * 0.18) : 0;
+    const eq5 = playing ? Math.min(1, sample.treble * 1.18 + sample.onsetFlash * 0.28) : 0;
+
+    // Two drifting concert spotlight coordinates (percentage of viewport)
+    const spotAX = 50 + Math.sin(this.spotAngle * 0.87) * 34 + this.spotJumpX;
+    const spotAY = 32 + Math.cos(this.spotAngle * 0.63) * 22 + this.spotJumpY;
+    const spotBX = 50 + Math.cos(this.spotAngle * 0.71 + 1.8) * 38 - this.spotJumpX * 0.7;
+    const spotBY = 66 + Math.sin(this.spotAngle * 0.94 + 0.9) * 24 - this.spotJumpY * 0.6;
+
     root.setProperty('--wf-bass', sample.bass.toFixed(3));
     root.setProperty('--wf-mid', sample.mid.toFixed(3));
     root.setProperty('--wf-treble', sample.treble.toFixed(3));
     root.setProperty('--wf-rms', sample.rms.toFixed(3));
     root.setProperty('--wf-beat', sample.beatPulse.toFixed(3));
     root.setProperty('--wf-onset', sample.onsetStrength.toFixed(3));
+    root.setProperty('--wf-onset-flash', sample.onsetFlash.toFixed(3));
+    root.setProperty('--wf-energy', energy.toFixed(3));
+    root.setProperty('--wf-playing', playing ? '1' : '0');
+
+    root.setProperty('--wf-hue', Math.round(this.discoHue).toString());
+    root.setProperty('--wf-hue-alt', Math.round((this.discoHue + 148) % 360).toString());
+    root.setProperty('--wf-kick-scale', kickScale.toFixed(4));
+    root.setProperty('--wf-kick-x', `${this.kickX.toFixed(2)}px`);
+    root.setProperty('--wf-kick-y', `${this.kickY.toFixed(2)}px`);
+    root.setProperty('--wf-skew', `${this.kickSkew.toFixed(2)}deg`);
+    root.setProperty('--wf-disc-deg', `${this.discAngle.toFixed(1)}deg`);
+
+    root.setProperty('--wf-font-wght', String(fontWght));
+    root.setProperty('--wf-font-soft', String(fontSoft));
+    root.setProperty('--wf-font-track', `${fontTrack}em`);
+
+    root.setProperty('--wf-eq-1', eq1.toFixed(3));
+    root.setProperty('--wf-eq-2', eq2.toFixed(3));
+    root.setProperty('--wf-eq-3', eq3.toFixed(3));
+    root.setProperty('--wf-eq-4', eq4.toFixed(3));
+    root.setProperty('--wf-eq-5', eq5.toFixed(3));
+
+    root.setProperty('--wf-spot-a-x', `${Math.max(8, Math.min(92, spotAX)).toFixed(1)}%`);
+    root.setProperty('--wf-spot-a-y', `${Math.max(8, Math.min(92, spotAY)).toFixed(1)}%`);
+    root.setProperty('--wf-spot-b-x', `${Math.max(8, Math.min(92, spotBX)).toFixed(1)}%`);
+    root.setProperty('--wf-spot-b-y', `${Math.max(8, Math.min(92, spotBY)).toFixed(1)}%`);
   }
 }
 

@@ -23,6 +23,7 @@ export interface Passport3DController {
   root: THREE.Group;
   cuttingMatGroup: THREE.Group;
   setVisibility: (alpha: number) => void;
+  setDropPose: (offsetY: number, pitchOffset: number, rollOffset: number, scaleMul: number) => void;
   setScrollSpread: (spread: number) => void;
   getOpenFactor: () => number;
   getBookDimensions: () => {coverW: number; coverH: number; openW: number};
@@ -2064,6 +2065,11 @@ export function createPassport3D(
 
   const getClickableMeshes = () => [frontBoard, backCoverMesh, ...leafGroups];
 
+  let dropY = 0;
+  let dropPitch = 0;
+  let dropRoll = 0;
+  let dropScale = 1;
+
   return {
     root,
     cuttingMatGroup,
@@ -2090,6 +2096,12 @@ export function createPassport3D(
         if (m === matMaterial) continue;
         m.opacity = currentAlpha;
       }
+    },
+    setDropPose(offsetY: number, pitchOffset: number, rollOffset: number, scaleMul: number) {
+      dropY = offsetY;
+      dropPitch = pitchOffset;
+      dropRoll = rollOffset;
+      dropScale = scaleMul;
     },
     setScrollSpread(spread: number) {
       const clamped = Math.max(0, Math.min(maxSpread, Math.round(spread)));
@@ -2163,15 +2175,15 @@ export function createPassport3D(
     tick(dt: number, animClock: number, beatPulse: number) {
       if (!root.visible) return;
 
-      // Quiet breathing float + gentle satin ribbon sway
-      root.position.y = Math.sin(animClock * 0.85) * 0.04;
-      root.scale.setScalar(1 + beatPulse * 0.008);
+      // Quiet breathing float + gentle satin ribbon sway (+ self-driven arrival drop offset)
+      root.position.y = dropY + Math.sin(animClock * 0.85) * 0.04;
+      root.scale.setScalar(dropScale * (1 + beatPulse * 0.008));
       ribbonPivot.rotation.z = Math.sin(animClock * 1.25) * 0.075;
 
       // Snappy, rock-solid direct-follow Euler damping (zero inertia fling or roll drift)
       currentYaw = THREE.MathUtils.damp(currentYaw, targetYaw, 18, dt);
       currentPitch = THREE.MathUtils.damp(currentPitch, targetPitch, 18, dt);
-      bookOrbitPivot.rotation.set(currentPitch, currentYaw, 0);
+      bookOrbitPivot.rotation.set(currentPitch + dropPitch, currentYaw, dropRoll);
 
       // SEQUENTIAL PHYSICAL PAGE OPENING & CLOSING CHOREOGRAPHY
       // Inner pages close FIRST in reverse order; the hardcover closes LAST only once all inner pages sit flat!

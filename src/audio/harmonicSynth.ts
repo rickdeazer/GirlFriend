@@ -35,6 +35,7 @@ export class HarmonicAudioEngine {
   private wantPlay = false;
   private isBuffering = false;
   private volume = AUDIO_CONFIG.defaultVolume;
+  private duckFactor = 1;
   private probeDone = false;
   private lastKnownTime = 0;
 
@@ -85,7 +86,7 @@ export class HarmonicAudioEngine {
     const audio = new Audio();
     audio.preload = 'metadata';
     audio.loop = true;
-    audio.volume = this.volume;
+    audio.volume = Math.max(0, Math.min(1, this.volume * this.duckFactor));
     audio.src = src;
 
     this.attachAudioListeners(audio);
@@ -218,7 +219,7 @@ export class HarmonicAudioEngine {
   public play(): void {
     this.wantPlay = true;
     if (this.audioEl && this.hasAudioFile) {
-      this.audioEl.volume = this.volume;
+      this.audioEl.volume = Math.max(0, Math.min(1, this.volume * this.duckFactor));
       void this.tryPlayElement();
     } else {
       this.notify();
@@ -241,9 +242,18 @@ export class HarmonicAudioEngine {
   public setVolume(next: number): void {
     this.volume = Math.max(0, Math.min(1, next));
     if (this.audioEl) {
-      this.audioEl.volume = this.volume;
+      this.audioEl.volume = Math.max(0, Math.min(1, this.volume * this.duckFactor));
     }
     this.notify();
+  }
+
+  public setDuckFactor(factor: number): void {
+    const next = Math.max(0, Math.min(1, factor));
+    if (Math.abs(next - this.duckFactor) < 0.002) return;
+    this.duckFactor = next;
+    if (this.audioEl) {
+      this.audioEl.volume = Math.max(0, Math.min(1, this.volume * this.duckFactor));
+    }
   }
 
   public getVolume(): number {

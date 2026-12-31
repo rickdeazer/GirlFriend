@@ -1,4 +1,4 @@
-import {getAppEnv} from './appEnv.ts';
+import {DEFAULT_APP_ENV, getAppEnv} from './appEnv.ts';
 import {CUSTOM_ASSETS} from './assets.ts';
 
 export type ImpossibleShapeClass =
@@ -36,7 +36,7 @@ export const NICKNAMES = appEnv.NICKNAMES;
 export const AUDIO_CONFIG = {
   /**
    * Drop `background-song.mp3` into `/src/assets/audio/`, or
-   * set `AUDIO_TRACK_URL` inside `/env.js`.
+   * set `AUDIO_TRACK_URL` inside `/public/env.js`.
    */
   trackUrl:
     appEnv.AUDIO_TRACK_URL.trim() ||
@@ -52,12 +52,12 @@ export const AUDIO_CONFIG = {
 };
 
 /**
- * Replace any portrait URL with your personal photos of Mishelle whenever you wish.
+ * All image URLs are configured inside `/public/env.js` (or dropped into `/src/assets/<folder>/`).
  */
 export const MEDIA = {
   heroPortrait: {
     id: 'hero-mishelle',
-    url: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=960&q=85',
+    url: appEnv.HERO_PORTRAIT_URL.trim() || DEFAULT_APP_ENV.HERO_PORTRAIT_URL,
     nickname: 'Mishelle',
     caption: 'Mishelle',
     shapeClass: 'impossible-frame--mobius' as ImpossibleShapeClass,
@@ -67,7 +67,7 @@ export const MEDIA = {
   cubeFaces: [
     {
       id: 'cube-front',
-      url: CUSTOM_ASSETS.cube[0] ?? 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=900&q=85',
+      url: CUSTOM_ASSETS.cube[0] ?? DEFAULT_APP_ENV.CUBE_IMAGE_1_FRONT_URL,
       nickname: 'Mishelle',
       caption: 'Mishelle',
       shapeClass: 'impossible-frame--mobius' as ImpossibleShapeClass,
@@ -75,7 +75,7 @@ export const MEDIA = {
     },
     {
       id: 'cube-right',
-      url: CUSTOM_ASSETS.cube[1] ?? 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=900&q=85',
+      url: CUSTOM_ASSETS.cube[1] ?? DEFAULT_APP_ENV.CUBE_IMAGE_2_RIGHT_URL,
       nickname: 'Mish',
       caption: 'Mish',
       shapeClass: 'impossible-frame--crescent' as ImpossibleShapeClass,
@@ -83,7 +83,7 @@ export const MEDIA = {
     },
     {
       id: 'cube-back',
-      url: CUSTOM_ASSETS.cube[2] ?? 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=900&q=85',
+      url: CUSTOM_ASSETS.cube[2] ?? DEFAULT_APP_ENV.CUBE_IMAGE_3_BACK_URL,
       nickname: 'Babe',
       caption: 'Babe',
       shapeClass: 'impossible-frame--lotus' as ImpossibleShapeClass,
@@ -91,7 +91,7 @@ export const MEDIA = {
     },
     {
       id: 'cube-left',
-      url: CUSTOM_ASSETS.cube[3] ?? 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=900&q=85',
+      url: CUSTOM_ASSETS.cube[3] ?? DEFAULT_APP_ENV.CUBE_IMAGE_4_LEFT_URL,
       nickname: 'Bebe',
       caption: 'Bebe',
       shapeClass: 'impossible-frame--ribbon' as ImpossibleShapeClass,
@@ -99,7 +99,7 @@ export const MEDIA = {
     },
     {
       id: 'cube-top',
-      url: CUSTOM_ASSETS.cube[4] ?? 'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?auto=format&fit=crop&w=900&q=85',
+      url: CUSTOM_ASSETS.cube[4] ?? DEFAULT_APP_ENV.CUBE_IMAGE_5_TOP_URL,
       nickname: 'Happy',
       caption: 'Happy',
       shapeClass: 'impossible-frame--orbital' as ImpossibleShapeClass,
@@ -107,7 +107,7 @@ export const MEDIA = {
     },
     {
       id: 'cube-bottom',
-      url: CUSTOM_ASSETS.cube[5] ?? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=85',
+      url: CUSTOM_ASSETS.cube[5] ?? DEFAULT_APP_ENV.CUBE_IMAGE_6_BOTTOM_URL,
       nickname: 'Always',
       caption: 'Yours',
       shapeClass: 'impossible-frame--mobius' as ImpossibleShapeClass,
@@ -118,7 +118,7 @@ export const MEDIA = {
   gallery: [
     {
       id: 'gal-1',
-      url: CUSTOM_ASSETS.tunnel[0] ?? 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=800&q=85',
+      url: CUSTOM_ASSETS.tunnel[0] ?? DEFAULT_APP_ENV.TUNNEL_IMAGE_1_URL,
       nickname: 'Mish',
       caption: 'Mish',
       shapeClass: 'impossible-frame--crescent',
@@ -126,7 +126,7 @@ export const MEDIA = {
     },
     {
       id: 'gal-2',
-      url: CUSTOM_ASSETS.tunnel[1] ?? 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=800&q=85',
+      url: CUSTOM_ASSETS.tunnel[1] ?? DEFAULT_APP_ENV.TUNNEL_IMAGE_2_URL,
       nickname: 'Babe',
       caption: 'Babe',
       shapeClass: 'impossible-frame--lotus',
@@ -134,7 +134,7 @@ export const MEDIA = {
     },
     {
       id: 'gal-3',
-      url: CUSTOM_ASSETS.tunnel[2] ?? 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=85',
+      url: CUSTOM_ASSETS.tunnel[2] ?? DEFAULT_APP_ENV.TUNNEL_IMAGE_3_URL,
       nickname: 'Bebe',
       caption: 'Bebe',
       shapeClass: 'impossible-frame--ribbon',
@@ -142,7 +142,7 @@ export const MEDIA = {
     },
     {
       id: 'gal-4',
-      url: CUSTOM_ASSETS.tunnel[3] ?? 'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?auto=format&fit=crop&w=800&q=85',
+      url: CUSTOM_ASSETS.tunnel[3] ?? DEFAULT_APP_ENV.TUNNEL_IMAGE_4_URL,
       nickname: 'Happy',
       caption: 'Happy',
       shapeClass: 'impossible-frame--orbital',
@@ -158,7 +158,7 @@ export const MEDIA = {
       body: 'Before anything had a name, you walked in with the easiest calm. Ordinary minutes around you began keeping cleaner time.',
       photo: {
         id: 'story-1',
-        url: CUSTOM_ASSETS.stories[0] ?? 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=850&q=85',
+        url: CUSTOM_ASSETS.stories[0] ?? DEFAULT_APP_ENV.STORY_IMAGE_1_URL,
         nickname: 'Mishelle',
         caption: 'Mishelle',
         shapeClass: 'impossible-frame--mobius',
@@ -172,7 +172,7 @@ export const MEDIA = {
       body: 'Mishelle when the room listens. Mish mid-laugh. Babe and Bebe after dusk. Happy because that is simply what remains whenever you leave a room.',
       photo: {
         id: 'story-2',
-        url: CUSTOM_ASSETS.stories[1] ?? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=850&q=85',
+        url: CUSTOM_ASSETS.stories[1] ?? DEFAULT_APP_ENV.STORY_IMAGE_2_URL,
         nickname: 'Mish',
         caption: 'Mish',
         shapeClass: 'impossible-frame--lotus',
@@ -186,7 +186,7 @@ export const MEDIA = {
       body: 'Every sway, curl of light, and pulse follows the exact contour of our song—staying with it note for note, pausing when it breathes.',
       photo: {
         id: 'story-3',
-        url: CUSTOM_ASSETS.stories[2] ?? 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=850&q=85',
+        url: CUSTOM_ASSETS.stories[2] ?? DEFAULT_APP_ENV.STORY_IMAGE_3_URL,
         nickname: 'Happy',
         caption: 'Happy',
         shapeClass: 'impossible-frame--orbital',
