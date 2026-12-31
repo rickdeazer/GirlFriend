@@ -196,10 +196,10 @@ window.APP_ENV = {
   BOOK_PAGE_4_RIGHT_URL: '',
   BOOK_LAST_PAGE_HEART_URL: '',
 
-  /** Direct video URL or '/assets/...' path for Book Video 1. Allowed: URL string or ''. */
+  /** Direct video URL or '/assets/...' path (no leading dot) for Book Video 1. Allowed: URL string or ''. */
   BOOK_VIDEO_1_URL: '',
 
-  /** Direct video URL or '/assets/...' path for Book Video 2. Allowed: URL string or ''. */
+  /** Direct video URL or '/assets/...' path (no leading dot) for Book Video 2. Allowed: URL string or ''. */
   BOOK_VIDEO_2_URL: '',
 
   /** Optional custom page-flip sound URL or '/assets/...' path. Leave '' for built-in sound. */
@@ -298,6 +298,6 @@ window.APP_ENV = {
   /** Sign-off at the bottom of the final keepsake letter. Allowed: any string. */
   ENDING_FINAL_LETTER_SIGN: 'Forever & always yours, Patrick (RickDeazer)',
 
-  /** Quiet copyright/dedication line at the very bottom footer. Allowed: any string. */
+  /** Legacy plain footer text (currently superseded by the rotating 3D cuboid footer). */
   ENDING_FOOTER_LINE: 'Crafted for Mishelle Bonareri · With all my love, RickDeazer',
 };

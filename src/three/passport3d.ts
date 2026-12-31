@@ -1354,7 +1354,20 @@ export function createPassport3D(
   const allStdMats: THREE.MeshStandardMaterial[] = [];
   const allTextures: THREE.Texture[] = [];
   const allGeos: THREE.BufferGeometry[] = [];
-  const activeVideos: Array<{video: HTMLVideoElement; spread: number}> = [];
+  const activeVideos: Array<{
+    video: HTMLVideoElement;
+    spread: number;
+    mesh: THREE.Mesh;
+    tex: THREE.VideoTexture;
+    wantPlay: boolean;
+  }> = [];
+  const videoHostEl = document.createElement('div');
+  videoHostEl.setAttribute('aria-hidden', 'true');
+  videoHostEl.style.cssText =
+    'position:fixed;width:1px;height:1px;overflow:hidden;opacity:0.001;pointer-events:none;bottom:0;right:0;z-index:-1;';
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.appendChild(videoHostEl);
+  }
 
   // -------------------------------------------------------------------------
   // 0. SMOKED-OBSIDIAN STUDIO BACKDROP (Zero red wash, zero moving particles)
@@ -1797,16 +1810,33 @@ export function createPassport3D(
   const attachVideoToLeafFront = (leafGrp: THREE.Group, url: string | null, spreadNum: number) => {
     if (!url) return;
     const video = document.createElement('video');
-    video.src = url;
-    video.crossOrigin = 'anonymous';
+    const isCrossOrigin = (() => {
+      if (!/^https?:\/\//i.test(url)) return false;
+      try {
+        return new URL(url, window.location.href).origin !== window.location.origin;
+      } catch {
+        return false;
+      }
+    })();
+    if (isCrossOrigin) {
+      video.crossOrigin = 'anonymous';
+    }
     video.muted = true;
+    video.defaultMuted = true;
+    video.setAttribute('muted', '');
     video.loop = true;
     video.playsInline = true;
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
     video.preload = 'auto';
-    activeVideos.push({video, spread: spreadNum});
+    video.src = url;
+    videoHostEl.appendChild(video);
 
     const vTex = new THREE.VideoTexture(video);
     vTex.colorSpace = THREE.SRGBColorSpace;
+    vTex.minFilter = THREE.LinearFilter;
+    vTex.magFilter = THREE.LinearFilter;
+    vTex.generateMipmaps = false;
     allTextures.push(vTex);
 
     // Dimensions match createVideoFrameTexture dark gate inside 768x1080 mapped to PAGE_W x PAGE_H
@@ -1824,9 +1854,31 @@ export function createPassport3D(
     allBasicMats.push(vMat);
 
     const vMesh = new THREE.Mesh(vGeo, vMat);
+    vMesh.visible = false;
+    vMesh.renderOrder = 2;
     // Align center of frame: x = 0.5 + 8/768, y = +24/1080 (since canvas Y grows down)
-    vMesh.position.set(PAGE_W * 0.5 + (8 / PAGE_TEX_W) * PAGE_W, (24 / PAGE_TEX_H) * PAGE_H, 0.011);
+    vMesh.position.set(PAGE_W * 0.5 + (8 / PAGE_TEX_W) * PAGE_W, (24 / PAGE_TEX_H) * PAGE_H, 0.014);
     leafGrp.add(vMesh);
+
+    const entry = {video, spread: spreadNum, mesh: vMesh, tex: vTex, wantPlay: false};
+    activeVideos.push(entry);
+
+    const revealFrame = () => {
+      if (video.readyState >= 2) {
+        vMesh.visible = true;
+        vTex.needsUpdate = true;
+      }
+      if (entry.wantPlay && video.paused) {
+        video.play().catch(() => {});
+      }
+    };
+    video.addEventListener('loadeddata', revealFrame);
+    video.addEventListener('canplay', revealFrame);
+    video.addEventListener('playing', () => {
+      vMesh.visible = true;
+      vTex.needsUpdate = true;
+    });
+    video.load();
   };
 
   addPaperLeaf(portraitOpenTex, numeralBlushTex); // Leaf 1: Portrait ("always you") / Blush "365"
@@ -2035,9 +2087,16 @@ export function createPassport3D(
 
   const syncActiveVideos = () => {
     for (const item of activeVideos) {
-      if (targetSpread === item.spread && currentAlpha > 0.35) {
-        item.video.play().catch(() => {});
-      } else {
+      const shouldPlay = targetSpread === item.spread && currentAlpha > 0.35;
+      item.wantPlay = shouldPlay;
+      if (item.video.readyState >= 2) {
+        item.mesh.visible = true;
+      }
+      if (shouldPlay) {
+        if (item.video.paused) {
+          item.video.play().catch(() => {});
+        }
+      } else if (!item.video.paused) {
         item.video.pause();
       }
     }
@@ -2324,7 +2383,9 @@ export function createPassport3D(
         video.pause();
         video.removeAttribute('src');
         video.load();
+        video.remove();
       });
+      videoHostEl.remove();
       allGeos.forEach((g) => g.dispose());
       allBasicMats.forEach((m) => m.dispose());
       allStdMats.forEach((m) => m.dispose());
