@@ -1,0 +1,14 @@
+/* ==========================================================================
+   DESKTOP STYLESHEET (>= 1120px)
+   ========================================================================== */
+
+.scatter-mish {
+  top: 26vh;
+  left: clamp(72px, 9vw, 148px);
+  font-size: clamp(2rem, 3vw, 2.8rem);
+  transform: rotate(-7deg);
+}
+
+.cube-caption-float {
+  bottom: 12vh;
+}

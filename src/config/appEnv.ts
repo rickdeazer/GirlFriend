@@ -1,0 +1,171 @@
+export interface AppEnvConfig {
+  RECIPIENT_NAME: string;
+  CORNER_LOGO: string;
+  NICKNAMES: string[];
+  PARTNER_NAME: string;
+  PARTNER_HANDLE: string;
+  INITIALS_MONOGRAM: string;
+  CITY: string;
+
+  PASSWORD_ENABLED: boolean;
+  SECOND_NAME_PASSWORD: string | string[];
+  PASSWORD_CASE_SENSITIVE: boolean;
+  PASSWORD_PROMPT: string;
+  PASSWORD_SUBTITLE: string;
+  PASSWORD_BUTTON_TEXT: string;
+  PASSWORD_ERROR_TEXT: string;
+  PASSWORD_HINT: string;
+
+  AUDIO_TRACK_URL: string;
+  AUDIO_DEFAULT_VOLUME: number;
+
+  LAUNCH_MODE: 'testing' | 'live';
+  LAUNCH_TARGET_ISO: string;
+  LAUNCH_COUNTDOWN_TITLE: string;
+  LAUNCH_COUNTDOWN_FOOTER: string;
+  LAUNCH_REVEAL_HEADLINE: string;
+  LAUNCH_REVEAL_SUBTITLE: string;
+  LAUNCH_REVEAL_YEAR: string;
+
+  BOOK_VIDEO_1_URL: string;
+  BOOK_VIDEO_2_URL: string;
+
+  POEM_TITLE: string;
+  POEM_EYEBROW: string;
+  POEM_SIGNATURE: string;
+
+  ENDING_EYEBROW: string;
+  ENDING_HEADLINE_LEAD: string;
+  ENDING_HEADLINE_ACCENT: string;
+  ENDING_SUBTITLE: string;
+  ENDING_BUTTON_TEXT: string;
+  ENDING_SHOW_TIMER: boolean;
+  ANNIVERSARY_DATE_ISO: string;
+  ENDING_TIMER_LABEL: string;
+  ENDING_LANTERN_NOTES: string[];
+  ENDING_SEAL_TITLE: string;
+  ENDING_FINAL_LETTER_SALUTATION: string;
+  ENDING_FINAL_LETTER_BODY: string[];
+  ENDING_FINAL_LETTER_SIGN: string;
+  ENDING_FOOTER_LINE: string;
+}
+
+declare global {
+  interface Window {
+    APP_ENV?: Partial<AppEnvConfig>;
+  }
+}
+
+export const DEFAULT_APP_ENV: AppEnvConfig = {
+  RECIPIENT_NAME: 'Mishelle',
+  CORNER_LOGO: 'BONARERI',
+  NICKNAMES: ['Mishelle', 'Mish', 'Babe', 'Bebe', 'Happy'],
+  PARTNER_NAME: 'Patrick Ngotho',
+  PARTNER_HANDLE: 'RickDeazer',
+  INITIALS_MONOGRAM: 'R ♥ M',
+  CITY: 'Naivasha, Kenya',
+
+  PASSWORD_ENABLED: true,
+  SECOND_NAME_PASSWORD: ['Bonareri'],
+  PASSWORD_CASE_SENSITIVE: false,
+  PASSWORD_PROMPT: 'Enter your second name',
+  PASSWORD_SUBTITLE: 'A private world, sealed for you',
+  PASSWORD_BUTTON_TEXT: 'Unlock',
+  PASSWORD_ERROR_TEXT: 'Not quite the name on this seal — try again.',
+  PASSWORD_HINT: 'The name shining quietly in the top corner of our world.',
+
+  AUDIO_TRACK_URL: '/assets/audio/Rema - Oh No.mp3',
+  AUDIO_DEFAULT_VOLUME: 0.78,
+
+  LAUNCH_MODE: 'testing',
+  LAUNCH_TARGET_ISO: '2027-01-01T00:00:00',
+  LAUNCH_COUNTDOWN_TITLE: 'A gift from RickDeazer',
+  LAUNCH_COUNTDOWN_FOOTER: 'Opens at midnight · 2027',
+  LAUNCH_REVEAL_HEADLINE: 'Happy New Year',
+  LAUNCH_REVEAL_SUBTITLE: 'A gift from RickDeazer',
+  LAUNCH_REVEAL_YEAR: '2027',
+
+  BOOK_VIDEO_1_URL: '',
+  BOOK_VIDEO_2_URL: '',
+
+  POEM_TITLE: 'For You',
+  POEM_EYEBROW: 'A Poem · After the Last Page',
+  POEM_SIGNATURE: '— Yours, always',
+
+  ENDING_EYEBROW: 'The Final Chapter · MMXXVI',
+  ENDING_HEADLINE_LEAD: 'This is the end,',
+  ENDING_HEADLINE_ACCENT: 'but not the end of our love.',
+  ENDING_SUBTITLE:
+    'Every page, every song, and every quiet laugh is only the preface to everything waiting ahead of us.',
+  ENDING_BUTTON_TEXT: 'Light our sky',
+  ENDING_SHOW_TIMER: true,
+  ANNIVERSARY_DATE_ISO: '2026-01-01T00:00:00',
+  ENDING_TIMER_LABEL: 'Every second since our story lit up',
+  ENDING_LANTERN_NOTES: [
+    'Always choosing you, Mish.',
+    'My favorite place is beside you.',
+    'Your laugh resets my whole world.',
+    'Every tomorrow looks brighter with you.',
+    'Here is to every season we have left.',
+    'Happy — my favorite word in any language.',
+    'No blueprint could have planned something this good.',
+    'Still falling for you, every single day.',
+    'Babe, you are my quiet peace.',
+    'The best chapters are still unwritten.',
+  ],
+  ENDING_SEAL_TITLE: 'One last note, sealed for you',
+  ENDING_FINAL_LETTER_SALUTATION: 'My Dearest Mishelle,',
+  ENDING_FINAL_LETTER_BODY: [
+    'When the cube closed and the last page rested quiet, I did not want the story to just fade to black. Because what we have does not stop where a screen runs out of scroll.',
+    'Thank you for being my calm on loud days, my favorite voice at midnight, and the kind of warmth that makes ordinary life feel worth remembering. If you ever forget how deeply you are cherished, come back here, tap the sky, and watch how brightly you light everything up.',
+  ],
+  ENDING_FINAL_LETTER_SIGN: 'Forever & always yours, Patrick (RickDeazer)',
+  ENDING_FOOTER_LINE: 'Crafted for Mishelle Bonareri · With all my love, RickDeazer',
+};
+
+export function getAppEnv(): AppEnvConfig {
+  const userEnv = typeof window !== 'undefined' ? window.APP_ENV : undefined;
+  if (!userEnv) return DEFAULT_APP_ENV;
+
+  const merged: AppEnvConfig = {
+    ...DEFAULT_APP_ENV,
+    ...userEnv,
+  };
+
+  // Validate numeric/enum fields defensively
+  if (merged.LAUNCH_MODE !== 'live' && merged.LAUNCH_MODE !== 'testing') {
+    merged.LAUNCH_MODE = 'testing';
+  }
+  const vol = Number(merged.AUDIO_DEFAULT_VOLUME);
+  merged.AUDIO_DEFAULT_VOLUME = Number.isFinite(vol) ? Math.max(0, Math.min(1, vol)) : 0.78;
+  if (!Array.isArray(merged.NICKNAMES) || merged.NICKNAMES.length === 0) {
+    merged.NICKNAMES = DEFAULT_APP_ENV.NICKNAMES;
+  }
+  if (!Array.isArray(merged.ENDING_LANTERN_NOTES) || merged.ENDING_LANTERN_NOTES.length === 0) {
+    merged.ENDING_LANTERN_NOTES = DEFAULT_APP_ENV.ENDING_LANTERN_NOTES;
+  }
+  if (!Array.isArray(merged.ENDING_FINAL_LETTER_BODY) || merged.ENDING_FINAL_LETTER_BODY.length === 0) {
+    merged.ENDING_FINAL_LETTER_BODY = DEFAULT_APP_ENV.ENDING_FINAL_LETTER_BODY;
+  }
+  return merged;
+}
+
+export function getAcceptedPasswords(env: AppEnvConfig = getAppEnv()): string[] {
+  const raw = env.SECOND_NAME_PASSWORD;
+  const list = Array.isArray(raw) ? raw : [raw];
+  return list
+    .map((v) => String(v || '').trim())
+    .filter(Boolean);
+}
+
+export function verifyPasswordAttempt(input: string, env: AppEnvConfig = getAppEnv()): boolean {
+  const candidate = input.trim();
+  if (!candidate) return false;
+  const accepted = getAcceptedPasswords(env);
+  if (accepted.length === 0) return true;
+  if (env.PASSWORD_CASE_SENSITIVE) {
+    return accepted.some((pw) => pw === candidate);
+  }
+  const lower = candidate.toLowerCase();
+  return accepted.some((pw) => pw.toLowerCase() === lower);
+}

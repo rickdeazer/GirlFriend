@@ -1,0 +1,42 @@
+/* ==========================================================================
+   MOBILE STYLESHEET (<= 719px)
+   ========================================================================== */
+
+.corner-chrome {
+  padding: 16px 20px;
+  background: transparent;
+}
+
+.audio-volume-hairline {
+  display: none;
+}
+
+.scatter-mish {
+  top: 78px;
+  right: 26px;
+  font-size: 1.45rem;
+  transform: rotate(-7deg);
+}
+
+.cube-caption-float {
+  bottom: 13vh;
+}
+
+.bottom-portal-bar {
+  bottom: 14px;
+  gap: 14px;
+  max-width: 94vw;
+}
+
+.portal-link-btn {
+  font-size: 0.8rem;
+}
+
+.story-chapter {
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+.story-chapter:nth-child(even) .story-visual {
+  order: 0;
+}

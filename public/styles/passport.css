@@ -1,0 +1,50 @@
+/* ==========================================================================
+   LOVE PASSPORT FINALE CHROME (Velvet Burgundy & Rose-Gold Theme)
+   Zero buttons on the 3D book — only the subtle hover stamp tooltip.
+   ========================================================================== */
+
+.aurora-finale-hud {
+  justify-content: flex-end;
+  padding: 20px 16px clamp(52px, 7.5vh, 76px);
+  pointer-events: none;
+}
+
+.passport-stamp-tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 25;
+  max-width: 244px;
+  padding: 9px 13px;
+  border-radius: 10px;
+  background: rgba(28, 5, 14, 0.95);
+  border: 1px solid rgba(230, 190, 90, 0.5);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+  will-change: transform, opacity;
+}
+
+.passport-stamp-tooltip.is-visible {
+  opacity: 1;
+}
+
+.passport-stamp-tooltip strong {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.passport-stamp-tooltip span {
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 0.88rem;
+  line-height: 1.32;
+  color: rgba(255, 244, 236, 0.94);
+}
