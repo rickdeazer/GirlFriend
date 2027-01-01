@@ -93,6 +93,132 @@ function createProceduralFaceTexture(
   return tex;
 }
 
+function createBraidedCordTexture(maxAniso: number): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#4e3c2c';
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  // Repeating diagonal braided cotton/twine strands with subtle highlights & shadow valleys
+  for (let y = -64; y < 192; y += 16) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(64, y + 32);
+    ctx.strokeStyle = 'rgba(222, 194, 152, 0.72)';
+    ctx.lineWidth = 7;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(0, y + 6);
+    ctx.lineTo(64, y + 38);
+    ctx.strokeStyle = 'rgba(32, 22, 14, 0.55)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(64, y);
+    ctx.lineTo(0, y + 32);
+    ctx.strokeStyle = 'rgba(176, 146, 108, 0.42)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 16);
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+function createArchivalBackTexture(nickname: string, maxAniso: number): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 640;
+  const ctx = c.getContext('2d')!;
+
+  // Warm dark walnut / museum linen archival backing board
+  const grad = ctx.createLinearGradient(0, 0, 512, 640);
+  grad.addColorStop(0, '#2a201b');
+  grad.addColorStop(0.5, '#1f1713');
+  grad.addColorStop(1, '#16100d');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 640);
+
+  // Subtle vertical wood / kraft fiber grain
+  for (let i = 0; i < 240; i++) {
+    const x = (i * 29) % 512;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,235,210,0.025)' : 'rgba(0,0,0,0.05)';
+    ctx.fillRect(x, 0, 1 + (i % 3), 640);
+  }
+
+  // Recessed inner archival kraft backing card + brass turn-buttons
+  ctx.fillStyle = '#3b2e24';
+  ctx.fillRect(36, 36, 440, 568);
+  ctx.strokeStyle = 'rgba(220, 185, 118, 0.34)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(36, 36, 440, 568);
+
+  // Subtle gummed archival border tape & corner clips
+  const clips: Array<[number, number]> = [
+    [36, 170],
+    [36, 470],
+    [476, 170],
+    [476, 470],
+    [256, 36],
+    [256, 604],
+  ];
+  for (const [cx, cy] of clips) {
+    ctx.fillStyle = '#b48a4c';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#5e431c';
+    ctx.fillRect(cx - 4, cy - 1, 8, 2);
+  }
+
+  // Subtle rear brass mounting wire between two D-rings
+  ctx.strokeStyle = 'rgba(218, 182, 114, 0.65)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(86, 180);
+  ctx.quadraticCurveTo(256, 128, 426, 180);
+  ctx.stroke();
+
+  // D-ring mounting plates
+  for (const dx of [86, 426]) {
+    ctx.fillStyle = '#a88147';
+    ctx.fillRect(dx - 9, 172, 18, 28);
+    ctx.fillStyle = '#3b2a14';
+    ctx.beginPath();
+    ctx.arc(dx, 192, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Quiet stamped gallery label on back
+  ctx.strokeStyle = 'rgba(232, 198, 130, 0.42)';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(136, 268, 240, 116);
+  ctx.fillStyle = '#1b1411';
+  ctx.fillRect(137, 269, 238, 114);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(236, 206, 146, 0.78)';
+  ctx.font = 'italic 500 26px "Cormorant", Georgia, serif';
+  ctx.fillText('Turn closer…', 256, 314);
+  ctx.fillStyle = 'rgba(236, 206, 146, 0.46)';
+  ctx.font = '500 13px "IBM Plex Mono", monospace';
+  ctx.fillText(`ARCHIVE I · ${nickname.toUpperCase()}`, 256, 348);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
 function createPlaqueTexture(nickname: string, tint: string, maxAniso: number): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -921,12 +1047,21 @@ export function createJourneyWorld(
   tunnelGroup.add(starsMesh);
 
   interface GallerySculpture3D {
-    group: THREE.Group;
-    hangingString: THREE.Group;
+    ceilingPivot: THREE.Group;
+    frameRig: THREE.Group;
     anchorPoint: THREE.Vector3;
+    tangentDir: THREE.Vector3;
+    lateralDir: THREE.Vector3;
+    baseYaw: number;
     flipOnApproach: boolean;
-    swingAngle: number;
-    swingVelocity: number;
+    swingPitch: number;
+    swingPitchVel: number;
+    swingRoll: number;
+    swingRollVel: number;
+    currentYaw: number;
+    yawVel: number;
+    breezePhase: number;
+    prevSignedDist: number;
     t: number;
     lateral: number;
     vertical: number;
@@ -934,63 +1069,186 @@ export function createJourneyWorld(
 
   const gPhotoGeo = new THREE.PlaneGeometry(1.76, 2.2);
   const gPlaqueGeo = new THREE.PlaneGeometry(1.42, 0.36);
-  const gSlabGeo = new RoundedBoxGeometry(1.9, 2.34, 0.08, 3, 0.04);
-  const gStringGeo = new THREE.CylinderGeometry(0.007, 0.011, 1, 8);
-  const gStringTwistGeos = [0, 1, 2].map((strand) => {
-    const points: THREE.Vector3[] = [];
-    const phase = (strand / 3) * Math.PI * 2;
-    for (let i = 0; i <= 48; i++) {
-      const t = i / 48;
-      const angle = phase + t * Math.PI * 2 * 4;
-      points.push(
-        new THREE.Vector3(Math.cos(angle) * 0.01, t - 0.5, Math.sin(angle) * 0.01),
-      );
-    }
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 96, 0.0032, 5, false);
-  });
-  const gStringMat = new THREE.MeshStandardMaterial({
-    color: 0x5e4936,
+  const gSlabGeo = new RoundedBoxGeometry(1.9, 2.34, 0.085, 3, 0.04);
+
+  // Braided twine/linen drop cord + fine V-cords anchored straight into the ceiling rosette & frame D-rings
+  const cordTex = createBraidedCordTexture(maxAniso);
+  const vCordTex = cordTex.clone();
+  vCordTex.needsUpdate = true;
+  vCordTex.repeat.set(1, 6);
+
+  const gCordMat = new THREE.MeshStandardMaterial({
+    map: cordTex,
+    color: 0xd9bf96,
     roughness: 0.88,
-    metalness: 0.04,
-    fog: false,
-  });
-  const gStringTwistMat = new THREE.MeshStandardMaterial({
-    color: 0xc1a47a,
-    roughness: 0.82,
     metalness: 0.08,
     fog: false,
   });
-  const gAnchorPlateGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.026, 16);
-  const gAnchorLoopGeo = new THREE.TorusGeometry(0.036, 0.006, 6, 16);
+  const gVCordMat = new THREE.MeshStandardMaterial({
+    map: vCordTex,
+    color: 0xd9bf96,
+    roughness: 0.88,
+    metalness: 0.08,
+    fog: false,
+  });
+
+  const gAnchorPlateGeo = new THREE.CylinderGeometry(0.11, 0.095, 0.028, 20);
+  const gAnchorCollarGeo = new THREE.CylinderGeometry(0.05, 0.075, 0.036, 16);
+  const gAnchorStemGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.06, 10);
+  const gAnchorLoopGeo = new THREE.TorusGeometry(0.038, 0.008, 8, 18);
+  const gSwivelBeadGeo = new THREE.SphereGeometry(0.028, 12, 10);
+  const gSpreaderRingGeo = new THREE.TorusGeometry(0.03, 0.007, 8, 16);
+  const gDRingGeo = new THREE.TorusGeometry(0.032, 0.007, 8, 16);
+  const gDRingMountGeo = new THREE.BoxGeometry(0.075, 0.045, 0.098);
+  const gVCordUnitGeo = new THREE.CylinderGeometry(0.0055, 0.0055, 1, 8);
+  const gMainCordUnitGeo = new THREE.CylinderGeometry(0.0072, 0.0072, 1, 10);
+
   const gAnchorMat = new THREE.MeshStandardMaterial({
-    color: 0x987247,
-    roughness: 0.4,
-    metalness: 0.72,
-    emissive: 0x241708,
+    color: 0xb08a54,
+    roughness: 0.34,
+    metalness: 0.82,
+    envMap: studioEnv,
+    envMapIntensity: 1.5,
+    emissive: 0x221608,
     fog: false,
   });
   const gSlabMat = new THREE.MeshStandardMaterial({
-    color: 0x0b1224,
-    metalness: 0.9,
-    roughness: 0.16,
+    color: 0x101521,
+    metalness: 0.86,
+    roughness: 0.22,
     envMap: studioEnv,
-    envMapIntensity: 1.8,
+    envMapIntensity: 1.75,
     fog: false,
   });
 
   const gPhotoTextures: THREE.CanvasTexture[] = [];
   const gPhotoMaterials: THREE.MeshBasicMaterial[] = [];
+  const gBackTextures: THREE.CanvasTexture[] = [];
+  const gBackMaterials: THREE.MeshBasicMaterial[] = [];
   const gPlaqueTextures: THREE.CanvasTexture[] = [];
   const gPlaqueMaterials: THREE.MeshBasicMaterial[] = [];
-  const _galleryStringStart = new THREE.Vector3();
-  const _galleryStringEnd = new THREE.Vector3();
-  const _galleryStringDirection = new THREE.Vector3();
-  const _galleryStringAxis = new THREE.Vector3(0, 1, 0);
+  const _axisZ = new THREE.Vector3(0, 0, 1);
+  const _upVec = new THREE.Vector3(0, 1, 0);
+  const _vCordAStart = new THREE.Vector3();
+  const _vCordEnd = new THREE.Vector3();
+  const _vCordDir = new THREE.Vector3();
+  const _lookFlat = new THREE.Vector3();
+  const _swingQOut = new THREE.Quaternion();
+  const _swingQAlong = new THREE.Quaternion();
 
-  const gallerySculptures: GallerySculpture3D[] = galleryPhotos.slice(0, 5).map((photo, idx) => {
-    const group = new THREE.Group();
+  // Hang all 4 gallery portraits dead-center & straight plumb down the tunnel apex,
+  // spaced cleanly between the hanging Edison bulbs (0.44, 0.62, 0.79) so nothing ever overlaps or hits a wall!
+  const tunnelSlots: Array<{t: number; lateral: number; vertical: number}> = [
+    {t: 0.28, lateral: 0, vertical: -0.04}, // First image: hangs backwards, reveals on approach, then turns aside!
+    {t: 0.52, lateral: 0, vertical: -0.02},
+    {t: 0.7, lateral: 0, vertical: 0.0},
+    {t: 0.87, lateral: 0, vertical: -0.02},
+  ];
+
+  const gallerySculptures: GallerySculpture3D[] = galleryPhotos.slice(0, 4).map((photo, idx) => {
+    const slot = tunnelSlots[idx] ?? {
+      t: 0.28 + idx * 0.19,
+      lateral: 0,
+      vertical: -0.02,
+    };
+    const {t, lateral, vertical} = slot;
+
+    const frameCenter = tunnelCurve.getPointAt(t);
+    const anchorTangent = tunnelCurve.getTangentAt(t);
+    const anchorLateral = new THREE.Vector3()
+      .crossVectors(anchorTangent, _upVec)
+      .normalize();
+    frameCenter.addScaledVector(anchorLateral, lateral);
+    frameCenter.y += vertical;
+
+    // Exact point on the curved inner tunnel ceiling directly above the portrait
+    const ceilingHeightOffset = Math.sqrt(Math.max(0.5, 3.22 * 3.22 - lateral * lateral));
+    const anchorPoint = tunnelCurve.getPointAt(t);
+    anchorPoint.addScaledVector(anchorLateral, lateral);
+    anchorPoint.y += ceilingHeightOffset - 0.01;
+
+    // 1. Fixed 4-part forged brass ceiling anchor rosette flush with the arch
+    const ceilingAnchor = new THREE.Group();
+    ceilingAnchor.position.copy(anchorPoint);
+    // Orient rosette slightly along the arch inward normal so plate sits flush into masonry
+    const radialNormal = new THREE.Vector3()
+      .addScaledVector(anchorLateral, -lateral)
+      .addScaledVector(_upVec, -ceilingHeightOffset)
+      .normalize();
+    ceilingAnchor.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), radialNormal);
+
+    const anchorPlate = new THREE.Mesh(gAnchorPlateGeo, gAnchorMat);
+    anchorPlate.position.y = -0.012;
+    const anchorCollar = new THREE.Mesh(gAnchorCollarGeo, gAnchorMat);
+    anchorCollar.position.y = -0.036;
+    const anchorStem = new THREE.Mesh(gAnchorStemGeo, gAnchorMat);
+    anchorStem.position.y = -0.068;
+    const anchorLoop = new THREE.Mesh(gAnchorLoopGeo, gAnchorMat);
+    anchorLoop.rotation.y = Math.PI * 0.5;
+    anchorLoop.position.y = -0.11;
+    ceilingAnchor.add(anchorPlate, anchorCollar, anchorStem, anchorLoop);
+    tunnelGroup.add(ceilingAnchor);
+
+    // 2. Real ceiling-pivoted pendulum rig (swings naturally around the brass ceiling eyelet!)
+    const ceilingPivot = new THREE.Group();
+    ceilingPivot.position.set(anchorPoint.x, anchorPoint.y - 0.11, anchorPoint.z);
+    tunnelGroup.add(ceilingPivot);
+
+    const dropTotal = Math.max(1.2, ceilingPivot.position.y - frameCenter.y);
+    const frameHalfH = 1.17;
+    const spreaderDrop = Math.max(0.45, dropTotal - frameHalfH - 0.42);
+
+    // Upper taut vertical braided drop cord from ceiling swivel eyelet straight down to brass spreader bead
+    const upperCord = new THREE.Mesh(gMainCordUnitGeo, gCordMat);
+    upperCord.scale.set(1, spreaderDrop, 1);
+    upperCord.position.y = -spreaderDrop * 0.5;
+    ceilingPivot.add(upperCord);
+
+    const swivelBead = new THREE.Mesh(gSwivelBeadGeo, gAnchorMat);
+    swivelBead.position.y = -spreaderDrop;
+    ceilingPivot.add(swivelBead);
+
+    // 3. Swivel-mounted frame assembly (turns smoothly on Y right beneath the swivel bead!)
+    const frameRig = new THREE.Group();
+    frameRig.position.y = -spreaderDrop;
+    ceilingPivot.add(frameRig);
+
+    const spreaderRing = new THREE.Mesh(gSpreaderRingGeo, gAnchorMat);
+    spreaderRing.position.y = -0.025;
+    frameRig.add(spreaderRing);
+
+    const frameOffsetY = -(dropTotal - spreaderDrop);
+    const frameTopY = frameOffsetY + frameHalfH;
+
+    // Two taut fine V-cords from the brass spreader ring to the two real frame top D-rings
+    const shoulderX = 0.58;
+    for (const side of [-1, 1]) {
+      const mount = new THREE.Mesh(gDRingMountGeo, gAnchorMat);
+      mount.position.set(side * shoulderX, frameTopY - 0.01, 0);
+      frameRig.add(mount);
+
+      const dRing = new THREE.Mesh(gDRingGeo, gAnchorMat);
+      dRing.position.set(side * shoulderX, frameTopY + 0.028, 0);
+      frameRig.add(dRing);
+
+      _vCordAStart.set(0, -0.032, 0);
+      _vCordEnd.set(side * shoulderX, frameTopY + 0.028, 0);
+      _vCordDir.subVectors(_vCordEnd, _vCordAStart);
+      const len = _vCordDir.length();
+      const vCord = new THREE.Mesh(gVCordUnitGeo, gVCordMat);
+      vCord.position.copy(_vCordAStart).add(_vCordEnd).multiplyScalar(0.5);
+      vCord.scale.set(1, len, 1);
+      vCord.quaternion.setFromUnitVectors(_upVec, _vCordDir.normalize());
+      frameRig.add(vCord);
+    }
+
+    // 4. Portrait slab & framed front/back surfaces hanging plumb at frameOffsetY
+    const frameGroup = new THREE.Group();
+    frameGroup.position.y = frameOffsetY;
+    frameRig.add(frameGroup);
+
     const slab = new THREE.Mesh(gSlabGeo, gSlabMat);
-    group.add(slab);
+    frameGroup.add(slab);
 
     const initTex = createProceduralFaceTexture(photo, maxAniso, 480, 600);
     gPhotoTextures.push(initTex);
@@ -1009,16 +1267,32 @@ export function createJourneyWorld(
     });
 
     const frontPhoto = new THREE.Mesh(gPhotoGeo, pMat);
-    frontPhoto.position.z = 0.045;
-    group.add(frontPhoto);
+    frontPhoto.position.z = 0.046;
+    frameGroup.add(frontPhoto);
 
-    const backPhoto = new THREE.Mesh(gPhotoGeo, pMat);
-    backPhoto.position.z = -0.045;
-    backPhoto.rotation.y = Math.PI;
-    backPhoto.visible = idx !== 4;
-    group.add(backPhoto);
+    // First image (idx === 0) starts TURNED BACKWARDS showing an authentic museum backing board!
+    const isFirstFlip = idx === 0;
+    if (isFirstFlip) {
+      const backTex = createArchivalBackTexture(photo.nickname, maxAniso);
+      gBackTextures.push(backTex);
+      const backMat = new THREE.MeshBasicMaterial({
+        map: backTex,
+        toneMapped: false,
+        fog: false,
+      });
+      gBackMaterials.push(backMat);
+      const backBoard = new THREE.Mesh(gPhotoGeo, backMat);
+      backBoard.position.z = -0.046;
+      backBoard.rotation.y = Math.PI;
+      frameGroup.add(backBoard);
+    } else {
+      const backPhoto = new THREE.Mesh(gPhotoGeo, pMat);
+      backPhoto.position.z = -0.046;
+      backPhoto.rotation.y = Math.PI;
+      frameGroup.add(backPhoto);
+    }
 
-    // Floating 3D-space nickname plaque anchored directly beneath portrait
+    // Floating 3D-space nickname plaque anchored directly beneath front portrait
     const plaqueTex = createPlaqueTexture(photo.nickname, photo.tint, maxAniso);
     gPlaqueTextures.push(plaqueTex);
     const plaqueMat = new THREE.MeshBasicMaterial({
@@ -1032,44 +1306,31 @@ export function createJourneyWorld(
     gPlaqueMaterials.push(plaqueMat);
     const plaqueMesh = new THREE.Mesh(gPlaqueGeo, plaqueMat);
     plaqueMesh.position.set(0, -1.42, 0.06);
-    group.add(plaqueMesh);
+    frameGroup.add(plaqueMesh);
 
-    const hangingString = new THREE.Group();
-    hangingString.add(new THREE.Mesh(gStringGeo, gStringMat));
-    for (const geometry of gStringTwistGeos) {
-      hangingString.add(new THREE.Mesh(geometry, gStringTwistMat));
-    }
-    tunnelGroup.add(hangingString);
+    // Base yaw faces dead-straight down the center tunnel axis toward the oncoming viewer
+    _lookFlat.set(-anchorTangent.x, 0, -anchorTangent.z).normalize();
+    const baseYaw = Math.atan2(_lookFlat.x, _lookFlat.z);
+    const startYaw = baseYaw + (isFirstFlip ? Math.PI : 0);
+    frameRig.rotation.y = startYaw;
+    void _axisZ;
 
-    const t = idx === 4 ? 0.27 : 0.56 + idx * 0.115;
-    const lateral = idx === 4 ? -1.42 : idx % 2 === 0 ? -1.42 : 1.42;
-    const vertical = idx === 4 ? -0.18 : idx % 2 === 0 ? 0.14 : -0.14;
-    const anchorPoint = tunnelCurve.getPointAt(t);
-    const anchorTangent = tunnelCurve.getTangentAt(t);
-    const anchorLateral = new THREE.Vector3()
-      .crossVectors(anchorTangent, new THREE.Vector3(0, 1, 0))
-      .normalize();
-    anchorPoint.addScaledVector(anchorLateral, lateral);
-    anchorPoint.y += Math.sqrt(3.22 * 3.22 - lateral * lateral) - 0.12;
-    const anchor = new THREE.Group();
-    anchor.position.copy(anchorPoint);
-    const anchorPlate = new THREE.Mesh(gAnchorPlateGeo, gAnchorMat);
-    anchorPlate.position.y = -0.012;
-    anchor.add(anchorPlate);
-    const anchorLoop = new THREE.Mesh(gAnchorLoopGeo, gAnchorMat);
-    anchorLoop.rotation.x = Math.PI / 2;
-    anchorLoop.position.y = -0.038;
-    anchor.add(anchorLoop);
-    tunnelGroup.add(anchor);
-
-    tunnelGroup.add(group);
     return {
-      group,
-      hangingString,
+      ceilingPivot,
+      frameRig,
       anchorPoint,
-      flipOnApproach: idx === 4,
-      swingAngle: 0,
-      swingVelocity: 0,
+      tangentDir: anchorTangent.clone().normalize(),
+      lateralDir: anchorLateral.clone().normalize(),
+      baseYaw,
+      flipOnApproach: isFirstFlip,
+      swingPitch: 0,
+      swingPitchVel: 0,
+      swingRoll: 0,
+      swingRollVel: 0,
+      currentYaw: startYaw,
+      yawVel: 0,
+      breezePhase: idx * 1.9 + 0.4,
+      prevSignedDist: t,
       t,
       lateral,
       vertical,
@@ -1455,6 +1716,28 @@ export function createJourneyWorld(
   const passport3d = createPassport3D(PASSPORT_DATA, studioEnv, maxAniso);
   auroraGroup.add(passport3d.cuttingMatGroup);
   auroraGroup.add(passport3d.root);
+
+  // Pre-warm all tunnel, sanctuary wall, aurora, and book WebGL shaders up front
+  // so scrolling into each stage never hitches or pauses mid-transition.
+  if (!isSoftwareGl) {
+    const prevTunnelVis = tunnelGroup.visible;
+    const prevAuroraVis = auroraGroup.visible;
+    const prevRootVis = passport3d.root.visible;
+    const prevMatVis = passport3d.cuttingMatGroup.visible;
+    tunnelGroup.visible = true;
+    auroraGroup.visible = true;
+    passport3d.root.visible = true;
+    passport3d.cuttingMatGroup.visible = true;
+    try {
+      renderer.compile(scene, camera);
+    } catch {
+      // Safe fallback if driver rejects eager compile
+    }
+    tunnelGroup.visible = prevTunnelVis;
+    auroraGroup.visible = prevAuroraVis;
+    passport3d.root.visible = prevRootVis;
+    passport3d.cuttingMatGroup.visible = prevMatVis;
+  }
 
   // -------------------------------------------------------------------------
   // 5. INTERACTION (CUBE DRAG + POINTER PARALLAX + STAGE RAYCAST)
@@ -1967,9 +2250,9 @@ export function createJourneyWorld(
         targetFov = (isNarrow ? 56 : 52) + (isPlaying ? sample.bass * 1.6 : 0);
       } else if (p <= actBookEnd) {
         cubeGroup.visible = false;
-        // Begin moving immediately at the tunnel exit, then ease to a stop over the open book
-        const u4 = Math.min(1, (p - actTunnelEnd) / 0.08);
-        const smoothU4 = u4 + u4 * u4 - u4 * u4 * u4;
+        // Glide continuously out of the tunnel into the open book with zero stall
+        const u4 = THREE.MathUtils.clamp((p - actTunnelEnd) / 0.075, 0, 1);
+        const smoothU4 = 1 - Math.pow(1 - u4, 2.35);
 
         const dims = passport3d.getBookDimensions();
         const openFactor = passport3d.getOpenFactor();
@@ -2037,7 +2320,8 @@ export function createJourneyWorld(
       // -----------------------------------------------------------------------
       // TUNNEL GATES, STARS & 5 REAL 3D PORTRAIT SCULPTURES (Acts 2..4)
       // -----------------------------------------------------------------------
-      const showTunnel = p > 0.28 && p < 0.84;
+      // Pre-enable tunnel early so doors reveal an already-live warm tunnel with zero hitch
+      const showTunnel = p > 0.14 && p < 0.86;
       tunnelGroup.visible = showTunnel;
       if (showTunnel) {
         // Smooth entrance/exit fade for the architectural dark-to-light walls
@@ -2097,59 +2381,55 @@ export function createJourneyWorld(
         );
         for (let idx = 0; idx < gallerySculptures.length; idx++) {
           const sc = gallerySculptures[idx];
-          sampleTunnelFn(sc.t, sc.lateral, sc.vertical, _pos);
-          _toPortrait.copy(_pos).sub(camera.position);
-          const dist = _toPortrait.length();
-          const centerPull = Math.exp(-Math.pow((dist - 7.4) / 5.2, 2));
+          const signedDist = sc.t - cameraTunnelT; // >0 ahead, 0 beside, <0 passed
+          const absDist = Math.abs(signedDist);
+          const turnSide = idx % 2 === 0 ? 1 : -1; // alternate swivel direction gracefully
 
-          sampleTunnelFn(sc.t, sc.lateral, sc.vertical, _pos);
+          // Keep the rope & brass swivel strictly STRAIGHT & PLUMB in the center of the tunnel
+          // (zero sideways slant toward the walls, only a whisper of natural vertical stillness)
+          const draftAlong = Math.sin(animClock * 0.95 + sc.breezePhase) * 0.012;
+          const draftYaw = Math.sin(animClock * 0.62 + sc.breezePhase * 0.7) * 0.025;
+          sc.swingPitchVel +=
+            ((draftAlong - sc.swingPitch) * 14 - sc.swingPitchVel * 4.5) * dt;
+          sc.swingPitch += sc.swingPitchVel * dt;
+          sc.swingRoll = 0;
+          sc.swingRollVel = 0;
 
-          const distanceAlongTunnel = sc.t - cameraTunnelT;
-          const approach = 1 - THREE.MathUtils.smoothstep(0.02, 0.2, Math.abs(distanceAlongTunnel));
-          const approachDirection = distanceAlongTunnel >= 0 ? 1 : -1;
-          const swingTarget = approach * (sc.lateral < 0 ? 1 : -1) * 0.19;
-          sc.swingVelocity += ((swingTarget - sc.swingAngle) * 18 - sc.swingVelocity * 6) * dt;
-          sc.swingAngle += sc.swingVelocity * dt;
-          sc.group.position.copy(_pos).addScaledVector(_tan, Math.sin(sc.swingAngle) * 1.35);
-          sc.group.lookAt(camera.position);
-          const reveal = sc.flipOnApproach
-            ? 1 - THREE.MathUtils.smoothstep(0.015, 0.2, distanceAlongTunnel)
+          // Strictly plumb hanging orientation (only subtle along-tunnel breath, zero side tilt!)
+          _swingQAlong.setFromAxisAngle(sc.lateralDir, sc.swingPitch);
+          sc.ceilingPivot.quaternion.copy(_swingQAlong);
+
+          // First image hangs backwards showing its archival walnut backing until you approach,
+          // then turns 180° around Y to reveal the portrait straight ahead!
+          const flipProgress = sc.flipOnApproach
+            ? 1 - THREE.MathUtils.smoothstep(0.11, 0.22, signedDist)
             : 1;
-          sc.group.rotateY(
-            (sc.flipOnApproach ? Math.PI * (1 - reveal) : 0) +
-              approachDirection * approach * 0.12,
-          );
-          sc.group.rotateX(sc.swingAngle);
-          sc.group.rotateZ(-approachDirection * approach * 0.035);
-          const pScale =
-            THREE.MathUtils.clamp(0.86 + centerPull * 0.34, 0.8, 1.25) *
-            (1 + sample.beatPulse * 0.055);
-          sc.group.scale.setScalar(pScale);
 
-          sc.group.updateMatrixWorld(true);
-          _galleryStringStart
-            .set(0, 1.17, 0)
-            .applyMatrix4(sc.group.matrixWorld);
-          _galleryStringEnd.copy(sc.anchorPoint);
-          _galleryStringEnd.y -= 0.07;
-          _galleryStringDirection.subVectors(_galleryStringEnd, _galleryStringStart);
-          const stringLength = _galleryStringDirection.length();
-          sc.hangingString.position
-            .copy(_galleryStringStart)
-            .add(_galleryStringEnd)
-            .multiplyScalar(0.5);
-          sc.hangingString.quaternion.setFromUnitVectors(
-            _galleryStringAxis,
-            _galleryStringDirection.normalize(),
-          );
-          sc.hangingString.scale.set(1, stringLength, 1);
+          // As you get close to pass by, rotate smoothly around the Y axis (~86° edge-on)
+          // like a revolving gallery frame on its ceiling swivel so you glide straight past it!
+          const passTurn = 1 - THREE.MathUtils.smoothstep(0.01, 0.1, absDist);
+          const targetYaw =
+            sc.baseYaw +
+            (sc.flipOnApproach ? Math.PI * (1 - flipProgress) : 0) +
+            turnSide * passTurn * (Math.PI * 0.48) +
+            draftYaw * (1 - passTurn);
+
+          // Smooth weighted swivel around the brass ceiling Y axis
+          sc.yawVel += ((targetYaw - sc.currentYaw) * 14 - sc.yawVel * 4.6) * dt;
+          sc.currentYaw += sc.yawVel * dt;
+          sc.frameRig.rotation.y = sc.currentYaw;
+          sc.prevSignedDist = signedDist;
+
+          // Subtle breathing pulse on the frame without breaking physical cord attachment
+          const beatScale = 1 + (isPlaying ? sample.beatPulse * 0.016 : 0);
+          sc.frameRig.scale.setScalar(beatScale);
         }
       }
 
       // -----------------------------------------------------------------------
-      // AURORA WEBGL SANCTUARY TICK
+      // AURORA WEBGL SANCTUARY TICK (activated earlier for seamless zero-pause entry)
       // -----------------------------------------------------------------------
-      const showAurora = p > 0.64 && p < 0.972;
+      const showAurora = p > 0.54 && p < 0.98;
       auroraGroup.visible = showAurora;
       if (showAurora) {
         oceanUniforms.uTime.value = animClock;
@@ -2281,16 +2561,26 @@ export function createJourneyWorld(
       gPhotoGeo.dispose();
       gPlaqueGeo.dispose();
       gSlabGeo.dispose();
-      gStringGeo.dispose();
-      gSlabMat.dispose();
-      gStringMat.dispose();
-      gStringTwistGeos.forEach((geo) => geo.dispose());
-      gStringTwistMat.dispose();
+      cordTex.dispose();
+      vCordTex.dispose();
+      gCordMat.dispose();
+      gVCordMat.dispose();
       gAnchorPlateGeo.dispose();
+      gAnchorCollarGeo.dispose();
+      gAnchorStemGeo.dispose();
       gAnchorLoopGeo.dispose();
+      gSwivelBeadGeo.dispose();
+      gSpreaderRingGeo.dispose();
+      gDRingGeo.dispose();
+      gDRingMountGeo.dispose();
+      gVCordUnitGeo.dispose();
+      gMainCordUnitGeo.dispose();
       gAnchorMat.dispose();
+      gSlabMat.dispose();
       gPhotoMaterials.forEach((m) => m.dispose());
       gPhotoTextures.forEach((t) => t.dispose());
+      gBackMaterials.forEach((m) => m.dispose());
+      gBackTextures.forEach((t) => t.dispose());
       gPlaqueMaterials.forEach((m) => m.dispose());
       gPlaqueTextures.forEach((t) => t.dispose());
       oceanGeo.dispose();

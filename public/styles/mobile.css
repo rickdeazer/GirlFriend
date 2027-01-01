@@ -44,25 +44,33 @@
 .launch-gate-inner,
 .launch-reveal {
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
+  max-width: 100%;
+  margin-inline: auto;
   align-items: center;
+  justify-content: center;
   text-align: center;
 }
 
+.launch-gate-inner[hidden],
+.launch-reveal[hidden] {
+  display: none !important;
+}
+
 .launch-countdown-row {
-  width: min(100%, 420px);
-  margin-left: auto;
-  margin-right: auto;
+  width: 100%;
+  max-width: 360px;
+  margin-inline: auto;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 12px 10px;
+  gap: 16px 12px;
 }
 
 .launch-unit {
-  flex: 0 1 calc((100% - 10px) / 2);
-  min-width: 0;
+  flex: 0 1 112px;
+  min-width: 82px;
+  align-items: center;
   text-align: center;
 }
 

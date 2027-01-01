@@ -515,8 +515,8 @@ async function bootstrap(): Promise<void> {
       !doorOpen && musicAwakened ? Math.min(effectiveScroll, doorStopScroll) : effectiveScroll,
     );
 
-    // Calmer, silkier scroll damping from tunnel exit through the 3D book so transitions & pages feel effortless
-    const scrollDamp = lastProgress > 0.68 && lastProgress < 0.965 ? 10.5 : 9.2;
+    // Consistent, silky scroll damping across the entire journey (no sudden speed stall between stages)
+    const scrollDamp = 9.5;
     smoothedScrollY += (clampedTarget - smoothedScrollY) * (1 - Math.exp(-scrollDamp * dt));
     const journeyProgress = Math.max(0, Math.min(1, smoothedScrollY / maxScroll));
     lastProgress = journeyProgress;
@@ -614,15 +614,15 @@ async function bootstrap(): Promise<void> {
     auroraFinaleEl.style.opacity = finaleAlpha.toFixed(3);
     auroraFinaleEl.style.display = finaleAlpha <= 0.01 ? 'none' : 'flex';
 
-    // Self-playing Book Arrival: once the user reaches the ripples sanctuary, the book glides down slowly by itself
-    if (!musicAwakened || journeyProgress < 0.67) {
+    // Self-playing Book Arrival: trigger earlier at tunnel's final stretch so the book greets you with zero pause
+    if (!musicAwakened || journeyProgress < 0.58) {
       bookRevealTriggered = false;
       bookRevealT = 0;
-    } else if (!bookRevealTriggered && journeyProgress >= 0.70) {
+    } else if (!bookRevealTriggered && journeyProgress >= 0.635) {
       bookRevealTriggered = true;
     }
     if (bookRevealTriggered) {
-      bookRevealT = Math.min(1, bookRevealT + dt / 1.95);
+      bookRevealT = Math.min(1, bookRevealT + dt / 1.75);
     }
 
     // Self-playing Book -> Cube Exit: once she passes the end of the book, the cube reforms smoothly by itself

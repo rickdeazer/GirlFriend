@@ -98,7 +98,7 @@ window.APP_ENV = {
    * Allowed: 'testing' (countdown OFF, go straight to password lock)
    *        | 'live'    (countdown ON until LAUNCH_TARGET_ISO passes)
    */
-  LAUNCH_MODE: 'live',
+  LAUNCH_MODE: 'testing',
 
   /**
    * Target unlock timestamp when LAUNCH_MODE is 'live'.
