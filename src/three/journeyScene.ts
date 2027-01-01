@@ -2432,8 +2432,8 @@ export function createJourneyWorld(
         particleUniforms.uBeat.value = sample.beatPulse;
 
         // Fade the monumental Portrait Sanctuary Wall smoothly in across the far end of the ripples
-        const wallFadeIn = THREE.MathUtils.smoothstep(p, 0.68, 0.785);
-        const wallFadeOut = 1 - THREE.MathUtils.smoothstep(p, 0.955, 0.98);
+        const wallFadeIn = THREE.MathUtils.smoothstep(p, 0.68, 0.75);
+        const wallFadeOut = 1 - THREE.MathUtils.smoothstep(p, 0.82, 0.89);
         const wallVis = wallFadeIn * wallFadeOut;
         wallPortraitUniforms.uOpacity.value = wallVis;
         wallPortraitUniforms.uTime.value = animClock;

@@ -598,7 +598,7 @@ function createFrontCoverTextures(
   ctx.textBaseline = 'middle';
   ctx.font = '400 18px "IBM Plex Mono", monospace';
   ctx.fillStyle = 'rgba(232, 198, 122, 0.72)';
-  ctx.fillText('F I R S T   E D I T I O N', cx, h * 0.255);
+  ctx.fillText('B A B E S   E D I T I O N', cx, h * 0.255);
 
   // Main debossed + hot-foil gold book title: LOVE NOTES
   const titleLines = ['LOVE', 'DIARY'];
@@ -642,7 +642,7 @@ function createFrontCoverTextures(
   // Subtle Roman numeral colophon at foot of cover
   ctx.font = '400 16px "IBM Plex Mono", monospace';
   ctx.fillStyle = 'rgba(232, 198, 122, 0.58)';
-  ctx.fillText('M M X X V I', cx, h * 0.845);
+  ctx.fillText('M A P U T O', cx, h * 0.845);
 
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
