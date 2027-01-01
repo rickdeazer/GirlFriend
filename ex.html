@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>The Forever Bloom</title>
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Amarante&family=Matemasie&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Montserrat:wght@900&family=Caveat:wght@600&display=swap');
+  html, body { margin:0; padding:0; background:#f8fafc; }
+  .font-love { font-family: 'Dancing Script', cursive; }
+  .font-bold-ui { font-family: 'Montserrat', sans-serif; }
+  .font-letter { font-family: 'Caveat', cursive; }
+  .matemasie-regular {
+  font-family: "Matemasie", sans-serif;
+  font-weight: 200;
+  font-style: normal;
+}
+.amarante-regular {
+  font-family: "Amarante", serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+
+  .shimmer-text {
+    background: linear-gradient(90deg, #f4f4f4, #490025, #31029e, #ebe8e8);
+    background-size: 300% 100%;
+    animation: shimmer 10s infinite linear;
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  @keyframes shimmer { 0% {} 50% { background-position: 150% 0%; } 100%{}}
+
+  .photo-img { opacity: 0; transition: opacity 0.6s ease; animation: kenburns 14s ease-in-out infinite alternate; }
+  .photo-img.loaded { opacity: 1; }
+  @keyframes kenburns {
+    0%   { transform: scale(1) translate(0,0); }
+    50%  { transform: scale(1.08) translate(-1.5%, -1%); }
+    100% { transform: scale(1.03) translate(1%, 1%); }
+  }
+  @keyframes zoomfx {
+    0%{}    
+    25%{scale: 1.15; transform: rotate(5deg);}
+    50%{scale: 1; transform: rotate(0deg);}
+    75%{scale: 1.15; transform: rotate(-10deg);}
+    100%{}
+  }
+  @keyframes bgChanger {
+    0%{}    
+    25%{background-color: #ff4aa5b6;}
+    40%{background-color: rgb(160, 238, 160);}
+    60%{background-color: rgb(159, 249, 249);}
+    100%{}
+  }
+  @keyframes bgmover {
+    0%{}    
+    100%{background-position: 800% 100%;}
+  }
+  #noBtn, #yesBtn { transition: transform 0.25s ease; }
+
+  .letter-paper {
+    background: repeating-linear-gradient(#fffdf8, #fffdf8 34px, #f6e9d8 35px);
+    background-size: 100% 35px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shimmer-text, .animate-bounce, .animate-pulse, .animate-ping, .photo-img { animation: none !important; }
+    #noBtn, #yesBtn { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="tochenic-simulation-root" data-title="The Forever Bloom" data-icon="Flower" class="relative w-full h-[100vh] bg-slate-50 overflow-hidden flex flex-col font-sans select-none border border-rose-200 shadow-2xl mx-auto max-w-md">
+
+    <canvas id="heartCanvas" class="absolute inset-0 pointer-events-none z-0"></canvas>
+
+    <div id="app-header" style="background: linear-gradient(90deg,pink,rgba(128, 92, 0, 0.834),rgb(75, 75, 75)); background-size: 500% 100%; animation: bgmover 80s ease infinite; background-position: 0% 0%;" class="hidden relative z-[100] w-full py-1 px-6 bg-white/60 backdrop-blur-xl border-b border-rose-100 flex justify-between items-center">
+        <span class="text-sm font-bold-ui tracking-widest shimmer-text uppercase">Rick & Mercy</span>
+        <div class="flex items-center space-x-3">
+            <div id="progress-dots" class="flex space-x-1"></div>
+            <button style="background-color: #490025;" id="muteToggle" aria-label="Toggle sound" class="text- rounded-full w-7 h-7 flex items-center justify-center border border-rose-200 shrink-0">🔊</button>
+        </div>
+    </div>
+
+    <!-- VAULT -->
+    <div id="vault-overlay" class="absolute inset-0 z-[200] flex flex-col items-center justify-center bg-white">
+        <div id="curtain-l" class="absolute inset-y-0 left-0 w-1/2 bg-gradient-to-br from-rose-500 to-pink-600 border-r border-white/20 transition-transform duration-[1.5s] ease-in-out"></div>
+        <div id="curtain-r" class="absolute inset-y-0 right-0 w-1/2 bg-gradient-to-tl from-rose-600 to-pink-500 border-l border-white/20 transition-transform duration-[1.5s] ease-in-out"></div>
+
+        <div id="keyboard-container" class="relative z-[210] flex flex-col items-center text-center px-6 transition-opacity duration-700">
+            <div class="relative w-24 h-24 mb-6">
+                <div class="absolute inset-0 bg-white rounded-full animate-ping opacity-30"></div>
+                <div class="relative w-24 h-24 bg-blue rounded-full flex items-center justify-center shadow-2xl border-4 border-rose-200">
+                    <img alt="" src="https://ik.imagekit.io/MMUN/uploads/gallery/1775718514078-310588718-daisy-3392654_1920_edk9YjVfk.jpg?updatedAt=1775718527795" class="w-20 h-20 rounded-full object-cover" />
+                </div>
+            </div>
+            <h2 class="text-white text-2xl font-bold-ui uppercase tracking-tighter mb-2">Verify your Identity</h2>
+            <p class="text-rose-100 text-xs mb-8">Enter your     name to unlock the bloom...</p>
+            <div id="pass-display" class="flex space-x-2 mb-10 h-10"></div>
+            <div id="key-grid" class="grid grid-cols-5 gap-3"></div>
+            <div id="protection" style="margin-top: 20px; font-size: small; color: pink;">Protected by Rick</div>
+        </div>
+    </div>
+
+    <div id="page-container" style="background: radial-gradient(circle at top center,rgba(255, 0, 0, 0.636), transparent,rgb(251, 148, 186)); background-color: transparent; animation: bgChanger 15s ease infinite;" class="relative z-10 flex-1 flex flex-col p-6 overflow-hidden">
+
+        <!-- P1 -->
+        <div id="p1" class="page-content hidden flex-1 flex flex-col items-center justify-center text-center">
+            <div class="relative mb-8 flex-1 p-1 bg-gradient-to-tr from-rose-400 to-amber-300 rounded-full shadow-2xl" style="max-height: min-content;">
+                <img alt="Rick" src="https://ik.imagekit.io/MMUN/uploads/gallery/1782992492641-36795573-123628_0Mn-bCs8S.jpg?updatedAt=1782992497730" class="photo-img w-full object-cover rounded-full border-4 border-white" onload="this.classList.add('loaded')" style="animation: zoomfx 5s ease 1; width: 120px; height: 180px; max-height: 250px;" />
+            </div>
+            <h2 class="text-4xl font-love text-slate-800">Hi Mercy,</h2>
+            <p class="mt-4 text-slate-600 text-sm leading-relaxed px-4 font-medium italic">"As a programmer, I wanted to build something as beautiful as how you make me feel. This is for you 😍."</p>
+            <button onclick="to(2)" class="mt-12 w-full py-5 bg-gradient-to-r from-rose-500 to-pink-600 text-white font-bold-ui rounded-2xl shadow-xl active:scale-95 transition-transform" style="border-radius: 30px;">BEGIN THE JOURNEY</button>
+        </div>
+
+        <!-- P2 -->
+        <div id="p2" class="page-content hidden flex-1 flex flex-col items-center justify-center">
+            <div class="relative group">
+                <div class="absolute -inset-4 bg-gradient-to-r from-rose-400 to-blue-400 opacity-20 blur-2xl rounded-full"></div>
+                <div class="photo-frame relative w-64 h-80 bg-white p-3 rounded-[2.5rem] shadow-2xl rotate-2 overflow-hidden">
+                    <img alt="" src="https://ik.imagekit.io/MMUN/RandomStff/file_000000002f6481f48b883a24ce361433.png" class="photo-img w-full h-full object-cover rounded-[2rem]" onload="this.classList.add('loaded')" />
+                </div>
+            </div>
+            <h2 class="mt-5 text-3xl font-love text-rose-500">Your Radiance</h2>
+            <p class="mt-2 text-slate-600 text-sm px-6 text-center font-medium">Your smile is the only sun I need to start my day.</p>
+            <button onclick="to(3)" class="mt-10 w-full py-4 bg-rose-50 text-rose-600 font-bold-ui rounded-2xl border border-rose-400" style="box-shadow: inset 0 0 5px pink; background: radial-gradient( circle at center center, transparent, pink, transparent);">NEXT MOMENT</button>
+        </div>
+
+        <!-- P3 : includes "forget yesterday" note -->
+        <div id="p3" class="page-content hidden flex-1 flex flex-col items-center justify-center">
+            <div class="photo-frame relative w-64 h-72 bg-white p-3 rounded-[2.5rem] shadow-2xl -rotate-2 overflow-hidden">
+                <img alt="" src="https://ik.imagekit.io/MMUN/RandomStff/file_00000000d0a4824693db4f29284aa5f7.png" class="photo-img w-full h-full object-cover rounded-[2rem]" onload="this.classList.add('loaded')" />
+            </div>
+            <h2 class="mt-6 text-3xl font-love text-blue-500">Endless Support</h2>
+            <p class="mt-2 text-slate-600 text-sm px-6 text-center font-medium">No matter the distance, we are always under the same sky.</p>
+            <div class="mt-4 mx-2 px-4 py-3 bg-blue border border-blue-100 rounded-2xl">
+                <p class="text-slate-500 text-xs text-center italic leading-relaxed">Whatever happened after you stopped by yesterday stays in yesterday. It does not decide today. Lets worry about what lies ahead.</p>
+            </div>
+            <button onclick="to(4)" class="mt-6 w-full py-4 bg-blue-50 text-blue-600 font-bold-ui rounded-2xl border border-cyan" style="border-radius: 20px 20%; background: linear-gradient(90deg, pink, white,pink);">STAY WITH ME</button>
+        </div>
+
+        <!-- P4 -->
+        <div id="p4" class="page-content hidden flex-1 flex flex-col items-center justify-center">
+            <div class="photo-frame relative w-64 h-80 bg-white p-3 rounded-[2.5rem] shadow-2xl overflow-hidden">
+                <img alt="" src="https://ik.imagekit.io/MMUN/RandomStff/file_00000000d464820a89b42dce75af4fce.png" class="photo-img w-full h-full object-cover rounded-[2rem]" onload="this.classList.add('loaded')" />
+            </div>
+            <h2 class="mt-10 text-3xl font-love text-amber-500">Building Forever</h2>
+            <p class="mt-2 text-slate-600 text-sm px-6 text-center font-medium">Every brick of our future is laid with love and intention.</p>
+            <button onclick="to(5)" class="mt-10 w-full py-4 bg-amber-50 text-amber-600 font-bold-ui rounded-2xl border border-amber-100" style="background: linear-gradient(90deg, wheat,white,wheat); border-radius: 20% 20px; border: solid 1px pink;">THE TRUTH</button>
+        </div>
+
+        <!-- P5 -->
+        <div id="p5" class="page-content hidden flex-1 flex flex-col items-center justify-center text-center px-4">
+            <h2 class="text-3xl font-bold-ui text-slate-800 mb-12 shimmer-text">Are we the perfect match?</h2>
+            <div class="relative w-full h-48 flex flex-col items-center">
+                <button id="yesBtn" onclick="to(6)" class="w-full py-6 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold-ui rounded-3xl shadow-xl z-20" style="box-shadow: 0 0 5px pink;">ABSOLUTELY YES!</button>
+                <button id="noBtn" aria-label="No" class="mt-6 px-12 py-3 bg-slate-300 text-slate-700 font-bold rounded-2xl border border-slate-500 whitespace-nowrap">Actually, no...</button>
+            </div>
+            <p id="noMsg" class="mt-4 text-sm text-rose-500 font-black italic min-h-[1.5rem]"></p>
+        </div>
+
+        <!-- P6 -->
+        <div id="p6" class="page-content hidden flex-1 flex flex-col items-center justify-center">
+             <div class="photo-frame relative w-64 h-80 bg-white p-3 rounded-[2.5rem] shadow-2xl rotate-1 overflow-hidden">
+                <img alt="" src="https://ik.imagekit.io/MMUN/RandomStff/file_00000000fc0c820a974ce84449bbeb87.png" class="photo-img w-full h-full object-cover rounded-[2rem]" onload="this.classList.add('loaded')" />
+            </div>
+            <h2 class="mt-10 text-3xl font-love text-emerald-500">The One</h2>
+            <p class="mt-2 text-slate-600 text-sm text-center font-medium px-4">When I look at you, I see everything I ever needed.</p>
+            <button onclick="to(7)" class="mt-10 w-full py-4 bg-slate-900 text-white rounded-2xl" style="background: radial-gradient(circle at bottom center, rgb(100, 1, 59),pink,wheat, white); box-shadow: 0 5px 5px rgb(100, 1, 59); border: nine; color: rgb(255, 216, 222); font-family: Amarante; border-radius: 40px 20px;">Continue</button>
+        </div>
+        <style>
+            .photo-frame{
+                background: radial-gradient(ellipse at top center,cyan,rgb(246, 143, 143),rgb(161, 242, 181));
+                box-shadow: 0 0 5px gray;
+            }
+        </style>
+        <!-- P7: Song -->
+        <div id="p7" class="page-content hidden flex-1 flex flex-col relative">
+            <h2 class="text-center font-bold-ui tracking-[0.2em] mb-2" style="background: linear-gradient(90deg, rgb(209, 56, 56),black,rgb(65, 65, 250)); background-clip: text; color: transparent;">A SONG FOR YOU</h2>
+            <p class="text-center text-[10px] text-darkgreen mb-6">— an original, just for us —</p>
+            <div id="poem-mask" class="h-full overflow-hidden relative bg-white/20 rounded-3xl backdrop-blur-sm border items-center border-darkred/50" style="border: solid 1px rgba(128, 128, 128, 0.378); box-shadow: inset 0 0 10px pink ">
+                <div id="poem-content" class="absolute w-full top-full flex flex-col items-start space-y-10 text-slate-700 font-love text-2xl text-center px-6 py-10" >
+                    <p class="text-rose-500">"Like a bloom in the morning light,"</p>
+                    <p>"You turned my darkness into bright."</p>
+                    <p class="text-rose-500">"No longer just a wishful thought,"</p>
+                    <p>"The greatest love I've ever sought."</p>
+                    <p class="text-rose-500">"So Mercy, take my hand today,"</p>
+                    <p>"And hear what my heart has to say."</p>
+                    <p><div id="endPoemImg" style="background: url('https://cdn.pixabay.com/animation/2023/04/20/06/39/06-39-34-522_512.gif'); align-self: center; justify-self: center; background-size: cover; width: 250px; height: 200px;"></div></p>
+                </div>
+            </div>
+            <button onclick="to(8)" class="mt-8 w-full py-5 bg-gradient-to-r from-rose-500 to-pink-500 text-white font-bold-ui rounded-2xl " style="background: linear-gradient(90deg,transparent,pink,rgb(210, 240, 198),pink,transparent); box-shadow: 0 5px 5px rgb(210, 240, 198); border: none; border-radius: 30px; color:rgb(210, 240, 198); text-shadow: 0 0 2px black;">ONE MORE THING</button>
+        </div>
+
+        <!-- P8: Mini-game -->
+        <div id="p8" class="page-content hidden flex-1 flex flex-col items-center text-center px-1">
+            <h2 class="text-2xl font-bold-ui text-slate-800 mt-2 mb-1 shimmer-text">Fight For Us</h2>
+            <p class="text-slate-600 text-xs mb-3 px-4">Catch <span class="text-rose-500 font-bold">10 hearts</span> before time runs out. Dodge the broken ones 💔</p>
+            <div class="flex justify-between w-full px-3 mb-2 text-xs font-bold-ui text-slate-500">
+                <span>Score: <span id="gameScore">0</span>/10</span>
+                <span>Time: <span id="gameTime">20</span>s</span>
+            </div>
+            <div id="gameArena" class="relative w-full flex-1 bg-gradient-to-b from-rose-50 to-white rounded-3xl border border-rose-100 overflow-hidden"></div>
+            <div id="gameResult" class="mt-4 hidden flex flex-col items-center w-full">
+                <p id="gameResultMsg" class="text-lg font-love text-rose-500 mb-3"></p>
+                <button id="gameContinueBtn" class="hidden w-full py-4 bg-gradient-to-r from-rose-500 to-pink-600 text-white font-bold-ui rounded-2xl shadow-xl">CONTINUE</button>
+                <button id="gameRetryBtn" class="hidden w-full py-4 mt-2 bg-slate-100 text-slate-600 font-bold-ui rounded-2xl border border-slate-200">TRY AGAIN</button>
+            </div>
+        </div>
+
+        <!-- P9: Love letter -->
+        <div id="p9" class="page-content hidden overflow-y-auto flex flex-col">
+            <h2 class="text-center font-bold-ui text-rose-400 tracking-[0.2em] mb-4 text-sm" style="background: linear-gradient(90deg, #490025,rgb(43, 125, 22),#490025); color: transparent; background-clip: text; text-decoration: underline; ">A LETTER FOR YOU</h2>
+            <div class="letter-paper overflow-y-scroll rounded-2xl border border-amber-200 shadow-inner p-6">
+                <p class="font-letter text-2xl leading-[35px] text-slate-700">
+                    Dear Mercy,<br/><br/>
+                    I know we've only really had one real meeting, yesterday — and somehow it already feels like something's now off a little bit.<br/><br/>
+                    I know I'm heading back to campus next month, and honestly, that scares me a little. Not because I doubt us, but because I already know how much I'll want more time with you before I go. More time to hold you properly. More evenings sitting close, no rush to be anywhere else. Time to cuddle, to touch, to be close to you in every way two people who care about each other can be.<br/><br/>
+                    So before I go, I want us to build as much of "us" as we can. Not rushed, not forced — just present, choosing each other on purpose, every day we have left.<br/><br/>
+                    I also want you to wipe it off your mind; what you said yesterday, that there's a tendency I can trust other people more than I can trust you. Pleeease!<br/><br/>
+                    You are worthy being patient for, and worthy being brave for.<br/><br/>
+                    Yours, always,<br/>
+                    Lovely Rick
+                </p>
+            </div>
+            <button onclick="to(10)" class="mt-6 w-full py-5 bg-gradient-to-r from-rose-500 to-pink-500 text-white font-bold-ui rounded-2xl shadow-xl">THE FINAL CHAPTER</button>
+        </div>
+
+        <!-- P10: Proposal -->
+        <div id="p10" class="page-content hidden flex-1 flex flex-col justify-center">
+            <div class="bg-white/80 backdrop-blur-2xl rounded-[3rem] p-8 shadow-2xl border-4 border-rose-100 flex flex-col items-center relative overflow-hidden">
+                <div class="absolute -top-10 -right-10 w-40 h-40 bg-rose-100/50 rounded-full blur-3xl"></div>
+                <h2 class="text-3xl font-bold-ui text-slate-900 mb-2">Mercy...</h2>
+                <p class="text-rose-500 font-love text-3xl mb-8">Be My Girlfriend?</p>
+
+                <div class="w-full bg-slate-50 rounded-[2rem] border-2 border-rose-200 overflow-hidden mb-4 relative shadow-inner">
+                    <canvas id="loveCanvas" class="w-full h-40 touch-none"></canvas>
+                    <div id="sigHint" class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-20 text-[10px] text-rose-400 font-bold-ui">SIGN YOUR HEART HERE</div>
+                </div>
+                <button id="clearSig" class="mb-4 text-xs text-slate-400 underline">clear signature</button>
+
+                <button id="seal-bond" class="w-full py-6 bg-gradient-to-r from-emerald-400 via-teal-500 to-cyan-500 text-white font-bold-ui text-xl rounded-[2rem] shadow-2xl animate-pulse">YES, FOREVER</button>
+            </div>
+        </div>
+
+        <!-- P11: Sealed -->
+        <div id="p11" class="page-content hidden flex-1 flex flex-col items-center justify-center text-center">
+            <img alt="" src="https://ik.imagekit.io/MMUN/uploads/gallery/1782992492641-36795573-123628_0Mn-bCs8S.jpg?updatedAt=1782992497730" class="w-48 h-48 rounded-full border-8 border-white shadow-2xl mb-8 object-cover" />
+            <div class="text-7xl mb-4 animate-bounce">💍</div>
+            <h2 class="text-4xl font-bold-ui text-slate-900 leading-tight">MERCY & RICK<br/><span class="shimmer-text uppercase tracking-widest text-2xl">OFFICIAL FOREVER</span></h2>
+            <p class="text-rose-500 mt-6 text-3xl font-love">Chapter One Begins.</p>
+        </div>
+
+    </div>
+
+    <script>
+    (function() {
+        const root = document.getElementById('tochenic-simulation-root');
+        const sequence = ['M','E','R','C','Y'];
+        let entry = [];
+        let soundEnabled = true;
+        let audioCtx = null;
+        let dodgeCount = 0;
+        const TOTAL_STEPS = 10;
+
+        // ---------- audio core + delay/echo fx ----------
+        let fx = null;
+        function getAudioCtx() {
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return null;
+                audioCtx = new Ctx();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+        function getFx(ctx) {
+            if (!fx) {
+                const delay = ctx.createDelay(); delay.delayTime.value = 0.28;
+                const feedback = ctx.createGain(); feedback.gain.value = 0.25;
+                const wet = ctx.createGain(); wet.gain.value = 0.3;
+                delay.connect(feedback); feedback.connect(delay);
+                delay.connect(wet); wet.connect(ctx.destination);
+                fx = { delay, wet };
+            }
+            return fx;
+        }
+        // click / nav sound — now with a soft echo tail
+        function play(f, type) {
+            if (!soundEnabled) return;
+                const ctx = getAudioCtx();
+            if (!ctx) return;
+            const fxObj = getFx(ctx);
+            const o = ctx.createOscillator(); const g = ctx.createGain();
+            o.type = type || 'sine'; o.connect(g);
+            g.connect(ctx.destination);
+            g.connect(fxObj.delay);
+            o.frequency.setValueAtTime(f, ctx.currentTime);
+            g.gain.setValueAtTime(0.08, ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.2);
+            o.start(); o.stop(ctx.currentTime + 1.2);
+        }
+        // distinct rising sweep for the vault gate opening
+        function playGateSound() {
+            if (!soundEnabled) return;
+            const ctx = getAudioCtx(); if (!ctx) return;
+            const o = ctx.createOscillator(); const g = ctx.createGain();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(120, ctx.currentTime);
+            o.frequency.exponentialRampToValueAtTime(640, ctx.currentTime + 1.0);
+            g.gain.setValueAtTime(0.0001, ctx.currentTime);
+            g.gain.linearRampToValueAtTime(0.1, ctx.currentTime + 0.3);
+            g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.4);
+            o.connect(g); g.connect(ctx.destination);
+            o.start(); o.stop(ctx.currentTime + 1.5);
+        }
+
+        const muteBtn = root.querySelector('#muteToggle');
+        muteBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            muteBtn.textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) getAudioCtx(); else stopSong();
+        });
+
+        // ---------- original instrumental (harmonised chords + melody) ----------
+        let songPlaying = false;
+        let songTimer = null;
+        const chords = [
+            [261.63, 329.63, 392.00], // C  E  G
+            [220.00, 261.63, 329.63], // A  C  E  (Am)
+            [174.61, 220.00, 261.63], // F  A  C
+            [196.00, 246.94, 293.66], // G  B  D
+        ];
+        const melody = [523.25, 587.33, 659.25, 587.33, 523.25, 440.00, 493.88, 523.25];
+
+        function playSong() {
+            if (songPlaying || !soundEnabled) return;
+            const ctx = getAudioCtx(); if (!ctx) return;
+            songPlaying = true;
+            const barLength = 2.6;
+            let chordIndex = 0;
+            const startTime = ctx.currentTime + 0.05;
+
+            function scheduleChord(time, freqs) {
+                freqs.forEach((f) => {
+                    const o = ctx.createOscillator(); const g = ctx.createGain();
+                    o.type = 'sine'; o.frequency.value = f;
+                    g.gain.setValueAtTime(0.0001, time);
+                    g.gain.linearRampToValueAtTime(0.045, time + 0.6);
+                    g.gain.linearRampToValueAtTime(0.0001, time + barLength);
+                    o.connect(g); g.connect(ctx.destination);
+                    o.start(time); o.stop(time + barLength + 0.05);
+                });
+            }
+            function scheduleMelody(time, freq) {
+                const o = ctx.createOscillator(); const g = ctx.createGain();
+                o.type = 'triangle'; o.frequency.value = freq;
+                g.gain.setValueAtTime(0.0001, time);
+                g.gain.linearRampToValueAtTime(0.07, time + 0.1);
+                g.gain.exponentialRampToValueAtTime(0.0001, time + 0.9);
+                o.connect(g); g.connect(ctx.destination);
+                o.start(time); o.stop(time + 1.0);
+            }
+            function loopStep() {
+                if (!songPlaying) return;
+                const t = startTime + chordIndex * barLength;
+                scheduleChord(t, chords[chordIndex % chords.length]);
+                scheduleMelody(t + 0.3, melody[chordIndex % melody.length]);
+                scheduleMelody(t + 1.5, melody[(chordIndex + 2) % melody.length]);
+                chordIndex++;
+                songTimer = setTimeout(loopStep, barLength * 1000);
+            }
+            loopStep();
+        }
+        function stopSong() {
+            songPlaying = false;
+            if (songTimer) clearTimeout(songTimer);
+        }
+
+        // ---------- heart particles ----------
+        const canvas = root.querySelector('#heartCanvas');
+        const ctx2d = canvas.getContext('2d');
+        let hearts = [];
+        function sizeCanvas() { canvas.width = root.clientWidth; canvas.height = root.clientHeight; }
+        sizeCanvas();
+        window.addEventListener('resize', sizeCanvas);
+        function spawnHeart(x, y) {
+            const rect = root.getBoundingClientRect();
+            hearts.push({
+                x: x !== undefined ? x - rect.left : Math.random() * canvas.width,
+                y: y !== undefined ? y - rect.top : canvas.height + 20,
+                size: Math.random() * 15 + 10,
+                speed: Math.random() * 2 + 1,
+                opacity: 1
+            });
+        }
+        function drawHearts() {
+            ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+            hearts.forEach((h, i) => {
+                h.y -= h.speed; h.opacity -= 0.005;
+                ctx2d.globalAlpha = Math.max(h.opacity, 0);
+                ctx2d.font = `${h.size}px serif`;
+                ctx2d.fillText('❤️', h.x, h.y);
+                if (h.opacity <= 0) hearts.splice(i, 1);
+            });
+            ctx2d.globalAlpha = 1;
+            if (Math.random() < 0.05) spawnHeart();
+            requestAnimationFrame(drawHearts);
+        }
+        drawHearts();
+        function burst(count) {
+            for (let i = 0; i < (count || 30); i++) {
+                setTimeout(() => {
+                    const rect = root.getBoundingClientRect();
+                    spawnHeart(rect.left + Math.random() * rect.width, rect.top + rect.height * 0.6);
+                }, i * 25);
+            }
+        }
+
+        // ---------- persistence ----------
+        const hasStorage = typeof window.storage !== 'undefined';
+        async function saveProgress(n) { if (hasStorage) { try { await window.storage.set('bloom-progress', String(n), false); } catch (e) {} } }
+        async function markUnlocked() { if (hasStorage) { try { await window.storage.set('bloom-unlocked', 'true', false); } catch (e) {} } }
+        async function saveSeal(dataUrl) { if (hasStorage) { try { await window.storage.set('bloom-sealed', JSON.stringify({ sealed: true, signature: dataUrl }), false); } catch (e) {} } }
+        async function loadState() {
+            if (!hasStorage) return { unlocked: false, progress: 1, sealed: null };
+            let unlocked = false, progress = 1, sealed = null;
+            try { const r = await window.storage.get('bloom-unlocked', false); unlocked = !!r; } catch (e) {}
+            try { const r = await window.storage.get('bloom-progress', false); if (r) progress = parseInt(r.value, 10) || 1; } catch (e) {}
+            try { const r = await window.storage.get('bloom-sealed', false); if (r) sealed = JSON.parse(r.value); } catch (e) {}
+            return { unlocked, progress, sealed };
+        }
+
+        // ---------- vault keyboard ----------
+        const kGrid = root.querySelector('#key-grid');
+        const shuffled = [...sequence].sort(() => Math.random() - 0.5);
+        shuffled.forEach(char => {
+            const btn = document.createElement('button');
+            btn.className = "w-14 h-16 bg-white/20 backdrop-blur-xl border border-white/40 text-white text-xl font-bold-ui rounded-2xl active:bg-white active:text-rose-500 transition-all shadow-lg";
+            btn.style = "color="
+            btn.innerText = char;
+            btn.setAttribute('aria-label', 'letter ' + char);
+            btn.onclick = () => {
+                play(300 + (sequence.indexOf(char) * 60), 'triangle');
+                entry.push(char);
+                const disp = root.querySelector('#pass-display');
+                disp.innerHTML += `<div class="w-8 h-8 bg-white text-rose-500 font-bold-ui rounded-lg flex items-center justify-center">${char}</div>`;
+                const prefixOk = sequence.slice(0, entry.length).join('') === entry.join('');
+                if (!prefixOk) {
+                    if (navigator.vibrate) navigator.vibrate(80);
+                    play(150, 'square');
+                    setTimeout(() => { entry = []; disp.innerHTML = ''; }, 350);
+                    return;
+                }
+                if (entry.join('') === 'MERCY') {
+                    playGateSound();
+                    if (navigator.vibrate) navigator.vibrate([40, 40, 80]);
+                    markUnlocked();
+                    unlockVault();
+                }
+            };
+            kGrid.appendChild(btn);
+        });
+        function unlockVault() {
+            setTimeout(() => {
+                root.querySelector('#curtain-l').style.transform = 'translateX(-100%)';
+                root.querySelector('#curtain-r').style.transform = 'translateX(100%)';
+                root.querySelector('#keyboard-container').style.opacity = '0';
+                setTimeout(() => {
+                    root.querySelector('#vault-overlay').style.display = 'none';
+                    root.querySelector('#app-header').classList.remove('hidden');
+                    to(1);
+                }, 1200);
+            }, 500);
+        }
+
+        // ---------- navigation ----------
+        window.to = (n) => {
+            // leaving the mini-game mid-run: stop its timers
+            if (gameRunning) { clearInterval(gameInterval); clearInterval(spawnInterval); gameRunning = false; }
+
+            play(261.63 * Math.pow(1.05946, n), 'sine');
+            root.querySelectorAll('.page-content').forEach(p => p.classList.add('hidden'));
+            const next = root.querySelector(`#p${n}`);
+            next.classList.remove('hidden');
+            next.classList.add('animate-in', 'fade-in', 'slide-in-from-bottom-10', 'duration-700');
+
+            const dots = root.querySelector('#progress-dots');
+            dots.innerHTML = '';
+            for (let i = 1; i <= TOTAL_STEPS; i++) {
+                dots.innerHTML += `<div class="w-1.5 h-1.5 rounded-full transition-all duration-500 ${i <= n ? 'bg-gradient-to-r from-rose-500 to-pink-500 scale-125' : 'bg-slate-200'}"></div>`;
+            }
+
+            if (n <= TOTAL_STEPS) saveProgress(n);
+            if (n === 7) startPoem();
+            if (n === 8) startGame();
+            if (n === 7 || n === 9) playSong(); else stopSong();
+            if (n === 10) setTimeout(initSig, 300);
+        };
+
+        function startPoem() {
+            const content = root.querySelector('#poem-content');
+            let y = 100;
+            const scroll = () => {
+                if (root.querySelector('#p7').classList.contains('hidden')) return;
+                y -= 0.5;
+                content.style.transform = `translateY(${y}px)`;
+                if (y > -1000) requestAnimationFrame(scroll);
+            };
+            scroll();
+        }
+
+        // ---------- mini-game: "Fight For Us" ----------
+        let gameInterval = null, spawnInterval = null, gameScore = 0, gameTimeLeft = 20, gameRunning = false;
+        function startGame() {
+            const arena = root.querySelector('#gameArena');
+            arena.innerHTML = '';
+            gameScore = 0; gameTimeLeft = 20; gameRunning = true;
+            root.querySelector('#gameScore').textContent = '0';
+            root.querySelector('#gameTime').textContent = '20';
+            root.querySelector('#gameResult').classList.add('hidden');
+            root.querySelector('#gameContinueBtn').classList.add('hidden');
+            root.querySelector('#gameRetryBtn').classList.add('hidden');
+
+            spawnInterval = setInterval(() => {
+                if (!gameRunning) return;
+                const isBad = Math.random() < 0.28;
+                const el = document.createElement('div');
+                el.textContent = isBad ? '💔' : '❤️';
+                el.className = 'absolute text-3xl cursor-pointer select-none';
+                el.style.left = (Math.random() * 80 + 5) + '%';
+                el.style.top = '-40px';
+                arena.appendChild(el);
+                let pos = -40;
+                const fallSpeed = 1.4 + Math.random() * 0.8;
+                const fallId = setInterval(() => {
+                    pos += fallSpeed;
+                    el.style.top = pos + 'px';
+                    if (pos > arena.clientHeight) { clearInterval(fallId); el.remove(); }
+                }, 16);
+                const tapHandler = (e) => {
+                    e.preventDefault();
+                    clearInterval(fallId);
+                    if (isBad) {
+                        gameScore = Math.max(0, gameScore - 1);
+                        if (navigator.vibrate) navigator.vibrate(60);
+                        play(150, 'square');
+                    } else {
+                        gameScore++;
+                        if (navigator.vibrate) navigator.vibrate(20);
+                        play(500 + gameScore * 15, 'triangle');
+                    }
+                    root.querySelector('#gameScore').textContent = String(gameScore);
+                    el.remove();
+                    if (gameScore >= 10) endGame(true);
+                };
+                el.addEventListener('touchstart', tapHandler, { passive: false });
+                el.addEventListener('mousedown', tapHandler);
+            }, 650);
+
+            gameInterval = setInterval(() => {
+                gameTimeLeft--;
+                root.querySelector('#gameTime').textContent = String(Math.max(gameTimeLeft, 0));
+                if (gameTimeLeft <= 0) endGame(gameScore >= 10);
+            }, 1000);
+        }
+        function endGame(won) {
+            if (!gameRunning) return;
+            gameRunning = false;
+            clearInterval(gameInterval); clearInterval(spawnInterval);
+            root.querySelector('#gameArena').querySelectorAll('div').forEach(d => d.remove());
+            root.querySelector('#gameResult').classList.remove('hidden');
+            if (won) {
+                root.querySelector('#gameResultMsg').textContent = "You fought for us, and you won. 💪❤️";
+                root.querySelector('#gameContinueBtn').classList.remove('hidden');
+                if (navigator.vibrate) navigator.vibrate([40, 40, 40, 40, 120]);
+                play(880, 'sine');
+            } else {
+                root.querySelector('#gameResultMsg').textContent = "Not yet — but I know you don't give up that easy.";
+                root.querySelector('#gameRetryBtn').classList.remove('hidden');
+            }
+        }
+        root.querySelector('#gameContinueBtn').addEventListener('click', () => to(9));
+        root.querySelector('#gameRetryBtn').addEventListener('click', startGame);
+
+        // ---------- signature pad ----------
+        function initSig() {
+            const lc = root.querySelector('#loveCanvas');
+            const lx = lc.getContext('2d');
+            lc.width = lc.offsetWidth; lc.height = lc.offsetHeight;
+            lx.strokeStyle = '#f43f5e'; lx.lineWidth = 5; lx.lineCap = 'round';
+            let dr = false, hasDrawn = false;
+            const getPos = (e) => { const t = e.touches ? e.touches[0] : e; const r = lc.getBoundingClientRect(); return { x: t.clientX - r.left, y: t.clientY - r.top }; };
+            const start = (e) => { dr = true; hasDrawn = true; root.querySelector('#sigHint').style.display = 'none'; const p = getPos(e); lx.beginPath(); lx.moveTo(p.x, p.y); e.preventDefault(); };
+            const move = (e) => { if (!dr) return; const p = getPos(e); lx.lineTo(p.x, p.y); lx.stroke(); const r = lc.getBoundingClientRect(); spawnHeart(p.x + r.left, p.y + r.top); e.preventDefault(); };
+            const end = () => { dr = false; };
+            lc.addEventListener('touchstart', start, { passive: false });
+            lc.addEventListener('touchmove', move, { passive: false });
+            lc.addEventListener('mousedown', start);
+            lc.addEventListener('mousemove', move);
+            window.addEventListener('touchend', end);
+            window.addEventListener('mouseup', end);
+            root.querySelector('#clearSig').onclick = () => { lx.clearRect(0, 0, lc.width, lc.height); root.querySelector('#sigHint').style.display = 'flex'; hasDrawn = false; };
+            root.querySelector('#seal-bond').onclick = () => {
+                play(880, 'sine');
+                if (navigator.vibrate) navigator.vibrate([60, 40, 60, 40, 120]);
+                const dataUrl = hasDrawn ? lc.toDataURL() : null;
+                saveSeal(dataUrl);
+                stopSong();
+                burst(40);
+                setTimeout(() => to(11), 400);
+            };
+        }
+
+        // ---------- elusive "No" button ----------
+        const no = root.querySelector('#noBtn');
+        const yes = root.querySelector('#yesBtn');
+        const taunts = ["Wrong button, my love! ❤️", "Nope, try again 😄", "That one doesn't work on you", "Nice try 😘"];
+        function dodge(e) {
+            if (e && e.preventDefault) e.preventDefault();
+            dodgeCount++;
+            const rect = root.getBoundingClientRect();
+            const btnRect = no.getBoundingClientRect();
+            const maxX = Math.max(rect.width - btnRect.width - 20, 20);
+            const maxY = Math.max(rect.height - btnRect.height - 20, 20);
+            const x = rect.left + Math.random() * maxX;
+            const y = rect.top + Math.random() * maxY;
+            no.style.position = 'fixed'; no.style.left = x + 'px'; no.style.top = y + 'px'; no.style.zIndex = '1000';
+            no.style.transform = `scale(${Math.max(0.45, 1 - dodgeCount * 0.08)})`;
+            yes.style.transform = `scale(${Math.min(1.5, 1 + dodgeCount * 0.06)})`;
+            root.querySelector('#noMsg').innerText = taunts[Math.min(dodgeCount - 1, taunts.length - 1)];
+            if (navigator.vibrate) navigator.vibrate(25);
+            play(200, 'square');
+        }
+        no.addEventListener('touchstart', dodge, { passive: false });
+        no.addEventListener('mouseenter', dodge);
+
+        // ---------- boot ----------
+        async function boot() {
+            const state = await loadState();
+            if (state.sealed) {
+                root.querySelector('#vault-overlay').style.display = 'none';
+                root.querySelector('#app-header').classList.remove('hidden');
+                to(11);
+                return;
+            }
+            if (state.unlocked) {
+                root.querySelector('#vault-overlay').style.display = 'none';
+                root.querySelector('#app-header').classList.remove('hidden');
+                to(Math.min(Math.max(state.progress, 1), TOTAL_STEPS));
+            }
+        }
+        boot();
+    })();
+    </script>
+</div>
+</body>
+</html>

@@ -42,7 +42,7 @@ window.APP_ENV = {
    * Enable or disable the opening password gate.
    * Allowed: true (ask for password) | false (open directly on tap/click)
    */
-  PASSWORD_ENABLED: true,
+  PASSWORD_ENABLED: false,
 
   /**
    * Accepted password(s) — her second name!
@@ -88,7 +88,7 @@ window.APP_ENV = {
    * Starting volume level.
    * Allowed: number from 0.0 (muted) to 1.0 (full volume). Recommended: 0.7 - 0.85
    */
-  AUDIO_DEFAULT_VOLUME: 0.78,
+  AUDIO_DEFAULT_VOLUME: 0,
 
   // --------------------------------------------------------------------------
   // 4. NEW YEAR COUNTDOWN GATE (Optional pre-launch lock)
@@ -135,55 +135,55 @@ window.APP_ENV = {
 
   /** Main hero portrait URL or '/assets/...' path. */
   HERO_PORTRAIT_URL:
-    'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=960&q=85',
+    '/src/assets/files/hero-portrait.jpeg',
 
   /** 6 photos on the spinning 3D Cube faces. */
   CUBE_IMAGE_1_FRONT_URL:
-    'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=900&q=85',
+    '/src/assets/files/cube-image-1-front.jpeg',
   CUBE_IMAGE_2_RIGHT_URL:
-    'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=900&q=85',
+    '/src/assets/files/cube-image-2-right.jpeg',
   CUBE_IMAGE_3_BACK_URL:
-    'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=900&q=85',
+    '/src/assets/files/cube-image-3-back.jpg',
   CUBE_IMAGE_4_LEFT_URL:
-    'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=900&q=85',
+    '/src/assets/files/cube-image-4-left.jpg',
   CUBE_IMAGE_5_TOP_URL:
-    'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?auto=format&fit=crop&w=900&q=85',
+    '/src/assets/files/cube-image-5-top.jpg',
   CUBE_IMAGE_6_BOTTOM_URL:
-    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=85',
+    '/src/assets/files/cube-image-6-bottom.jpg',
 
   /** 4 gallery portraits floating inside the 3D tunnel. */
   TUNNEL_IMAGE_1_URL:
-    'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=800&q=85',
+    '/src/assets/files/tunnel-image-1.jpg',
   TUNNEL_IMAGE_2_URL:
-    'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=800&q=85',
+    '/src/assets/files/tunnel-image-2.jpg',
   TUNNEL_IMAGE_3_URL:
-    'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=85',
+    '/src/assets/files/tunnel-image-3.jpg',
   TUNNEL_IMAGE_4_URL:
-    'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?auto=format&fit=crop&w=800&q=85',
+    '/src/assets/files/tunnel-image-4.jpg',
 
   /** Monumental curved sanctuary portrait wall rising behind the 3D book across the ripples. */
   SANCTUARY_WALL_IMAGE_URL:
-    'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=800&q=85',
+    '/src/assets/files/sanctuary-wall-image.jpg?v=2',
 
   /** 3 editorial portrait photos inside the opening LOVE section. */
   STORY_IMAGE_1_URL:
-    'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=850&q=85',
+    '/src/assets/files/story-image-1.jpg',
   STORY_IMAGE_2_URL:
-    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=850&q=85',
+    '/src/assets/files/story-image-2.jpg',
   STORY_IMAGE_3_URL:
-    'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=850&q=85',
+    '/src/assets/files/story-image-3.jpg',
 
   /** 3D Book ID photo & 4 polaroids inside the book pages. */
   BOOK_ID_PORTRAIT_URL:
-    'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=700&q=85',
+    '/src/assets/files/book-id-portrait.jpg',
   BOOK_POLAROID_1_URL:
-    'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=700&q=85',
+    '/src/assets/files/book-polaroid-1.jpg',
   BOOK_POLAROID_2_URL:
-    'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=700&q=85',
+    '/src/assets/files/book-polaroid-2.jpg',
   BOOK_POLAROID_3_URL:
-    'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=700&q=85',
+    '/src/assets/files/book-polaroid-3.jpg',
   BOOK_POLAROID_4_URL:
-    'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?auto=format&fit=crop&w=700&q=85',
+    '/src/assets/files/book-polaroid-4.jpg',
 
   /** Optional 3D Book artwork overrides (leave '' to use built-in artwork or /src/assets/book/ files). */
   BOOK_FRONT_COVER_URL: '',
@@ -197,10 +197,10 @@ window.APP_ENV = {
   BOOK_LAST_PAGE_HEART_URL: '',
 
   /** Direct video URL or '/assets/...' path (no leading dot) for Book Video 1. Allowed: URL string or ''. */
-  BOOK_VIDEO_1_URL: '',
+  BOOK_VIDEO_1_URL: '/src/assets/files/book-video-1.mp4',
 
   /** Direct video URL or '/assets/...' path (no leading dot) for Book Video 2. Allowed: URL string or ''. */
-  BOOK_VIDEO_2_URL: '',
+  BOOK_VIDEO_2_URL: '/src/assets/files/book-video-2.mp4',
 
   /** Optional custom page-flip sound URL or '/assets/...' path. Leave '' for built-in sound. */
   AUDIO_PAGE_FLIP_URL: '',

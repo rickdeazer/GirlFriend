@@ -152,6 +152,9 @@ function loadCleanPhotoTexture(
     tex.needsUpdate = true;
     onReady(tex);
   };
+  img.onerror = () => {
+    console.error(`Failed to load journey photo "${photo.id}" from ${photo.url}`);
+  };
   img.src = photo.url;
 }
 
