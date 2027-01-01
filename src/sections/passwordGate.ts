@@ -43,6 +43,7 @@ export function mountPasswordGate(
   host: HTMLElement,
   callbacks: {
     onUnlock: () => void;
+    onUnlockComplete?: () => void;
   },
 ): PasswordGateController {
   const env = getAppEnv();
@@ -72,7 +73,7 @@ export function mountPasswordGate(
     <div class="pw-gate-inner" data-pw-inner>
       <div class="pw-seal-wrap" data-pw-seal-wrap>
         <svg class="pw-seal-ring" viewBox="0 0 120 120" aria-hidden="true">
-          <circle class="pw-ring-track" cx="60" cy="60" r="52" />
+          
           <circle
             class="pw-ring-progress"
             data-pw-ring-progress
@@ -513,6 +514,7 @@ export function mountPasswordGate(
             cancelAnimationFrame(rafId);
             rafId = 0;
           }
+          callbacks.onUnlockComplete?.();
         }
       }, 920);
     }, 620);

@@ -1,6 +1,7 @@
 import {HarmonicAudioEngine} from './audio/harmonicSynth.ts';
 import {unlockPageFlipAudio} from './audio/pageFlipSound.ts';
 import {WaveformEngine} from './audio/waveformEngine.ts';
+import {resolveAssetUrl} from './config/assets.ts';
 import {getAppEnv} from './config/appEnv.ts';
 import {attachImageFallback, MEDIA} from './config/media.ts';
 import {createDimensionOverlays} from './sections/dimensionOverlays.ts';
@@ -18,6 +19,223 @@ function escapeHtml(text: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function animateLoveHandwriting(section: HTMLElement): void {
+  const svg = section.querySelector<SVGSVGElement>('[data-love-pencil-svg]');
+  const hand = svg?.querySelector<SVGGElement>('[data-love-pencil-hand]');
+  const handImage = hand?.querySelector<SVGImageElement>('[data-love-flower-hand]');
+  const bloomLayer = svg?.querySelector<SVGGElement>('[data-love-bloom-layer]');
+  const mainPaths = svg
+    ? Array.from(svg.querySelectorAll<SVGPathElement>('.love-pencil-letter-main path'))
+    : [];
+  const underPaths = svg
+    ? Array.from(svg.querySelectorAll<SVGPathElement>('.love-pencil-letter-under path'))
+    : [];
+  const underline = svg?.querySelector<SVGPathElement>('.love-pencil-underline');
+
+  if (
+    !svg ||
+    !hand ||
+    !handImage ||
+    !bloomLayer ||
+    !underline ||
+    mainPaths.length === 0 ||
+    mainPaths.length !== underPaths.length
+  ) {
+    throw new Error('LOVE handwriting animation markup is incomplete.');
+  }
+
+  const viewBoxWidth = svg.viewBox.baseVal.width;
+  const displayScale = Math.max(0.001, svg.getBoundingClientRect().width / viewBoxWidth);
+  const handHeightPixels = Math.max(76, Math.min(112, svg.getBoundingClientRect().width * 0.14));
+  const handHeight = handHeightPixels / displayScale;
+  const handWidth = (handHeight * 591) / 1413;
+  handImage.setAttribute('width', handWidth.toFixed(2));
+  handImage.setAttribute('height', handHeight.toFixed(2));
+  handImage.setAttribute('x', (-handWidth * 0.65).toFixed(2));
+  handImage.setAttribute('y', (-handHeight * 0.11).toFixed(2));
+
+  type FlowerMarker = {distance: number; element: SVGGElement};
+  const flowerSize = Math.max(14, Math.min(26, 10 / displayScale));
+  const flowerSpacing = Math.max(18, flowerSize * 1.15);
+  const addFlowerMarkers = (path: SVGPathElement, length: number): FlowerMarker[] => {
+    const flowers: FlowerMarker[] = [];
+    for (let distance = flowerSpacing * 0.55; distance < length; distance += flowerSpacing) {
+      const point = path.getPointAtLength(distance);
+      const before = path.getPointAtLength(Math.max(0, distance - 1));
+      const after = path.getPointAtLength(Math.min(length, distance + 1));
+      const angle =
+        Math.atan2(after.y - before.y, after.x - before.x) * (180 / Math.PI);
+      const marker = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      marker.classList.add('love-bloom-marker');
+      marker.setAttribute(
+        'transform',
+        `translate(${point.x.toFixed(2)} ${point.y.toFixed(2)}) rotate(${angle.toFixed(2)})`,
+      );
+      const bloom = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+      bloom.setAttribute('href', '#love-flower-bloom');
+      bloom.setAttribute('x', (-flowerSize / 2).toFixed(2));
+      bloom.setAttribute('y', (-flowerSize / 2).toFixed(2));
+      bloom.setAttribute('width', flowerSize.toFixed(2));
+      bloom.setAttribute('height', flowerSize.toFixed(2));
+      marker.appendChild(bloom);
+      bloomLayer.appendChild(marker);
+      flowers.push({distance, element: marker});
+    }
+    return flowers;
+  };
+
+  const letterStrokes = mainPaths.map((path, index) => {
+    const length = path.getTotalLength();
+    return {
+      path,
+      underPath: underPaths[index],
+      length,
+      flowers: addFlowerMarkers(path, length),
+    };
+  });
+  const underlineLength = underline.getTotalLength();
+  const underlineFlowers = addFlowerMarkers(underline, underlineLength);
+  const allFlowerMarkers = [
+    ...letterStrokes.flatMap((stroke) => stroke.flowers),
+    ...underlineFlowers,
+  ];
+  const strokes = [...letterStrokes.map((stroke) => stroke.path), underline];
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (prefersReducedMotion) {
+    for (const path of strokes) {
+      path.style.strokeDasharray = 'none';
+      path.style.strokeDashoffset = '0';
+    }
+    for (const path of underPaths) {
+      path.style.strokeDasharray = 'none';
+      path.style.strokeDashoffset = '0';
+    }
+    allFlowerMarkers.forEach((marker) => marker.element.classList.add('is-visible'));
+    hand.style.opacity = '0';
+    return;
+  }
+
+  type HandPoint = {x: number; y: number};
+  type MotionSegment =
+    | {
+        kind: 'draw';
+        path: SVGPathElement;
+        length: number;
+        flowers: FlowerMarker[];
+        start: number;
+        duration: number;
+      }
+    | {kind: 'travel'; from: HandPoint; to: HandPoint; start: number; duration: number};
+  const segments: MotionSegment[] = [];
+  let elapsed = 0;
+  let handPosition: HandPoint | null = null;
+
+  const animateStroke = (path: SVGPathElement, length: number, start: number, duration: number) => {
+    path.style.strokeDasharray = String(length);
+    path.style.strokeDashoffset = String(length);
+    path.animate(
+      [{strokeDashoffset: length}, {strokeDashoffset: 0}],
+      {duration, delay: start, fill: 'forwards', easing: 'linear'},
+    );
+  };
+
+  const travelTo = (to: HandPoint) => {
+    if (!handPosition) {
+      handPosition = to;
+      return;
+    }
+
+    const distance = Math.hypot(to.x - handPosition.x, to.y - handPosition.y);
+    const duration = Math.min(280, Math.max(120, distance * 0.9));
+    segments.push({kind: 'travel', from: handPosition, to, start: elapsed, duration});
+    elapsed += duration;
+    handPosition = to;
+  };
+
+  for (const stroke of letterStrokes) {
+    const startPoint = stroke.path.getPointAtLength(0);
+    travelTo({x: startPoint.x, y: startPoint.y});
+    const duration = Math.max(180, stroke.length * 2.1);
+    animateStroke(stroke.path, stroke.length, elapsed, duration);
+    animateStroke(stroke.underPath, stroke.length, elapsed, duration);
+    segments.push({
+      kind: 'draw',
+      path: stroke.path,
+      length: stroke.length,
+      flowers: stroke.flowers,
+      start: elapsed,
+      duration,
+    });
+    elapsed += duration;
+    const endPoint = stroke.path.getPointAtLength(stroke.length);
+    handPosition = {x: endPoint.x, y: endPoint.y};
+  }
+
+  elapsed += 90;
+  const underlineStartPoint = underline.getPointAtLength(0);
+  travelTo({x: underlineStartPoint.x, y: underlineStartPoint.y});
+  elapsed += 70;
+  const underlineStart = elapsed;
+  const underlineDuration = 650;
+  animateStroke(underline, underlineLength, underlineStart, underlineDuration);
+  segments.push({
+    kind: 'draw',
+    path: underline,
+    length: underlineLength,
+    flowers: underlineFlowers,
+    start: underlineStart,
+    duration: underlineDuration,
+  });
+
+  const startedAt = performance.now();
+  const finishAt = underlineStart + underlineDuration;
+  const initialPoint = mainPaths[0].getPointAtLength(0);
+  hand.setAttribute(
+    'transform',
+    `translate(${initialPoint.x.toFixed(2)} ${initialPoint.y.toFixed(2)})`,
+  );
+  hand.style.opacity = '1';
+  const moveHand = (now: number) => {
+    const time = now - startedAt;
+    if (time >= finishAt) {
+      hand.style.opacity = '0';
+      return;
+    }
+
+    const activeStroke = segments.find(
+      (segment) => time >= segment.start && time < segment.start + segment.duration,
+    );
+    if (activeStroke) {
+      const progress = (time - activeStroke.start) / activeStroke.duration;
+      let point: HandPoint;
+      if (activeStroke.kind === 'draw') {
+        const distance = progress * activeStroke.length;
+        point = activeStroke.path.getPointAtLength(distance);
+        for (const flower of activeStroke.flowers) {
+          if (distance >= flower.distance) {
+            flower.element.classList.add('is-visible');
+          }
+        }
+      } else {
+        const eased = progress * progress * (3 - 2 * progress);
+        point = {
+          x: activeStroke.from.x + (activeStroke.to.x - activeStroke.from.x) * eased,
+          y: activeStroke.from.y + (activeStroke.to.y - activeStroke.from.y) * eased,
+        };
+      }
+      hand.setAttribute(
+        'transform',
+        `translate(${point.x.toFixed(2)} ${point.y.toFixed(2)})`,
+      );
+    }
+
+    requestAnimationFrame(moveHand);
+  };
+
+  requestAnimationFrame(moveHand);
 }
 
 async function bootstrap(): Promise<void> {
@@ -91,19 +309,26 @@ async function bootstrap(): Promise<void> {
     <section class="love-intro-section" data-love-intro aria-label="LOVE">
       <div class="love-intro-inner">
         <h1 class="love-intro-title" aria-label="LOVE">
-          <svg class="love-pencil-svg" viewBox="0 0 880 260" role="img" aria-hidden="true" focusable="false">
+          <svg class="love-pencil-svg" data-love-pencil-svg viewBox="0 0 880 260" role="img" aria-hidden="true" focusable="false">
             <defs>
               <filter id="love-pencil-tooth" x="-8%" y="-14%" width="116%" height="128%">
                 <feTurbulence type="fractalNoise" baseFrequency="0.048" numOctaves="3" seed="7" result="noise" />
                 <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.35" xChannelSelector="R" yChannelSelector="G" />
               </filter>
-              <pattern id="love-graphite-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-34)">
-                <line x1="0" y1="0" x2="0" y2="9" stroke="#262936" stroke-width="0.95" stroke-opacity="0.26" />
-                <line x1="4.5" y1="0" x2="4.5" y2="9" stroke="#262936" stroke-width="0.55" stroke-opacity="0.14" />
-              </pattern>
-              <pattern id="love-graphite-cross" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(52)">
-                <line x1="0" y1="0" x2="0" y2="12" stroke="#1e222e" stroke-width="0.6" stroke-opacity="0.12" />
-              </pattern>
+                <symbol id="love-flower-bloom" viewBox="-12 -12 24 24">
+                  <path d="M-3 5 C-9 1 -11 4 -10 8 C-6 11 -3 9 -2 6 Z" fill="#5f8a52" />
+                  <path d="M3 5 C9 1 11 4 10 8 C6 11 3 9 2 6 Z" fill="#719a5e" />
+                  <g fill="#e75b73" stroke="#a5314b" stroke-width="0.65">
+                    <ellipse cx="0" cy="-5.7" rx="3.2" ry="5.3" />
+                    <ellipse cx="0" cy="-5.7" rx="3.2" ry="5.3" transform="rotate(60)" />
+                    <ellipse cx="0" cy="-5.7" rx="3.2" ry="5.3" transform="rotate(120)" />
+                    <ellipse cx="0" cy="-5.7" rx="3.2" ry="5.3" transform="rotate(180)" />
+                    <ellipse cx="0" cy="-5.7" rx="3.2" ry="5.3" transform="rotate(240)" />
+                    <ellipse cx="0" cy="-5.7" rx="3.2" ry="5.3" transform="rotate(300)" />
+                  </g>
+                  <path d="M-3.1 0 C-3 -3 1 -4 3 -1 C5 2 1 4 -1 2 C-2 1 0 0 1 1" fill="#c93f59" />
+                  <circle cx="0" cy="0" r="1.65" fill="#f7d27b" />
+                </symbol>
             </defs>
 
             <!-- Delicate Architect's Drafting Guides & Vanishing Extension Lines -->
@@ -120,19 +345,28 @@ async function bootstrap(): Promise<void> {
               <line x1="762" y1="32" x2="736" y2="228" stroke="#334155" stroke-width="0.6" stroke-opacity="0.18" />
             </g>
 
-            <!-- Hand-Sketched Multi-Pass Graphite Lettering -->
-            <g filter="url(#love-pencil-tooth)">
-              <!-- Pass 1: Offset Cross-Hatch Graphite Shading -->
-              <text x="444" y="198" text-anchor="middle" class="love-pencil-text love-pencil-hatch">LOVE</text>
-              <text x="446" y="196" text-anchor="middle" class="love-pencil-text love-pencil-cross">LOVE</text>
+            <!-- Floral vines trace the letter strokes -->
+            <g class="love-pencil-lettering" filter="url(#love-pencil-tooth)">
+              <g class="love-pencil-letter-under" transform="translate(2 1.5)">
+                <path d="M132 72 C129 98 135 119 130 143 C127 158 132 174 129 185 C158 181 181 189 211 183 C222 181 231 183 241 180" />
+                <path d="M350 70 C330 70 315 82 307 99 C298 117 299 142 307 160 C315 177 330 185 348 186 C369 187 386 175 396 157 C405 140 405 117 398 99 C390 81 374 71 356 70 C354 70 352 70 350 70 Z" />
+                <path d="M458 74 C474 106 487 143 502 168 C507 178 513 186 521 190 C531 178 537 162 544 146 C559 113 576 88 593 72" />
+                <path d="M640 74 C644 97 638 119 641 143 C644 158 639 173 642 186" />
+                <path d="M640 76 C673 73 706 76 739 71" />
+                <path d="M642 128 C664 124 688 129 713 124" />
+                <path d="M642 186 C674 181 706 188 742 181" />
+              </g>
+              <g class="love-pencil-letter-main">
+                <path d="M129 70 C126 96 132 117 127 141 C124 158 129 171 126 182 C155 178 179 186 209 180 C220 178 230 180 238 177" />
+                <path d="M347 68 C327 68 312 80 304 97 C295 115 296 140 304 158 C312 175 327 183 345 184 C366 185 383 173 393 155 C402 138 402 115 395 97 C387 79 371 69 353 68 C351 68 349 68 347 68 Z" />
+                <path d="M455 72 C471 104 484 141 499 166 C504 176 510 184 518 188 C528 176 534 160 541 144 C556 111 573 86 590 70" />
+                <path d="M637 72 C641 95 635 117 638 141 C641 156 636 171 639 184" />
+                <path d="M637 74 C670 71 703 74 736 69" />
+                <path d="M639 126 C661 122 685 127 710 122" />
+                <path d="M639 184 C671 179 703 186 739 179" />
+              </g>
 
-              <!-- Pass 2: Airy Double Construction Pencil Outline -->
-              <text x="438" y="191" text-anchor="middle" class="love-pencil-text love-pencil-ghost">LOVE</text>
-
-              <!-- Pass 3: Primary Sculpted Hand-Drawn 2B Graphite Stroke -->
-              <text x="440" y="194" text-anchor="middle" class="love-pencil-text love-pencil-main">LOVE</text>
-
-              <!-- Impossible Ribbon Interlace Slashes & Hand-Drawn Crimson Heart inside O -->
+              <!-- Ribbon interlace and a crimson heart inside the O -->
               <path
                 d="M276 150 C316 112, 376 102, 424 114"
                 fill="none"
@@ -149,7 +383,7 @@ async function bootstrap(): Promise<void> {
                 stroke="#7c1428"
                 stroke-width="0.9"
               />
-              <!-- Tiny graphite star & swirl flourish past E -->
+              <!-- Tiny flourish past E -->
               <path
                 d="M748 76 C776 62, 804 72, 796 92 C790 106, 766 104, 772 90"
                 fill="none"
@@ -159,7 +393,7 @@ async function bootstrap(): Promise<void> {
                 stroke-opacity="0.55"
                 class="love-sketch-accent"
               />
-              <!-- Sketchy pencil underline swoop -->
+              <!-- Floral underline swoop -->
               <path
                 d="M116 218 C286 206, 520 228, 768 212"
                 fill="none"
@@ -167,8 +401,12 @@ async function bootstrap(): Promise<void> {
                 stroke-width="1.3"
                 stroke-linecap="round"
                 stroke-opacity="0.46"
-                class="love-sketch-accent"
+                class="love-pencil-underline"
               />
+            </g>
+            <g data-love-bloom-layer aria-hidden="true"></g>
+            <g class="love-pencil-hand" data-love-pencil-hand aria-hidden="true">
+              <image data-love-flower-hand href="" preserveAspectRatio="none" />
             </g>
           </svg>
         </h1>
@@ -215,6 +453,13 @@ async function bootstrap(): Promise<void> {
     <!-- Single Continuous Document Scroll Driver (0.0 Cube -> 0.44 Split Dive -> 0.75 Tunnel -> 0.955 Book -> 1.0 Cube Closes) -->
     <div class="journey-depth-driver" data-depth-driver aria-hidden="true"></div>
   `;
+
+  const flowerHandImage = root.querySelector<SVGImageElement>('[data-love-flower-hand]');
+  const flowerHandUrl = resolveAssetUrl('files', 'love-hand-flower');
+  if (!flowerHandImage || !flowerHandUrl) {
+    throw new Error('The LOVE flower-hand image asset is missing.');
+  }
+  flowerHandImage.setAttribute('href', flowerHandUrl);
 
   // Populate inline LOVE editorial chapters directly on the opening surface
   const loveStoriesHost = root.querySelector('[data-love-stories]') as HTMLElement;
@@ -369,6 +614,9 @@ async function bootstrap(): Promise<void> {
   const passwordGate = mountPasswordGate(root, {
     onUnlock: () => {
       awakenMusic(true);
+    },
+    onUnlockComplete: () => {
+      animateLoveHandwriting(loveIntroEl);
     },
   });
 

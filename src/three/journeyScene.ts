@@ -3,6 +3,7 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 import {TextGeometry} from 'three/examples/jsm/geometries/TextGeometry.js';
 import {FontLoader} from 'three/examples/jsm/loaders/FontLoader.js';
 import type {WaveformSample} from '../audio/waveformEngine.ts';
+import {resolveAssetUrl} from '../config/assets.ts';
 import {getAppEnv} from '../config/appEnv.ts';
 import type {MediaPhoto} from '../config/media.ts';
 import {PASSPORT_DATA} from '../config/passportConfig.ts';
@@ -1049,19 +1050,11 @@ export function createJourneyWorld(
   interface GallerySculpture3D {
     ceilingPivot: THREE.Group;
     frameRig: THREE.Group;
-    anchorPoint: THREE.Vector3;
-    tangentDir: THREE.Vector3;
-    lateralDir: THREE.Vector3;
-    baseYaw: number;
-    flipOnApproach: boolean;
-    swingPitch: number;
-    swingPitchVel: number;
-    swingRoll: number;
-    swingRollVel: number;
+    frameCenter: THREE.Vector3;
+    frontPhoto: THREE.Mesh;
+    backBoard: THREE.Mesh;
     currentYaw: number;
     yawVel: number;
-    breezePhase: number;
-    prevSignedDist: number;
     t: number;
     lateral: number;
     vertical: number;
@@ -1133,17 +1126,15 @@ export function createJourneyWorld(
   const _vCordEnd = new THREE.Vector3();
   const _vCordDir = new THREE.Vector3();
   const _lookFlat = new THREE.Vector3();
-  const _swingQOut = new THREE.Quaternion();
-  const _swingQAlong = new THREE.Quaternion();
 
-  // Hang all 4 gallery portraits dead-center & straight plumb down the tunnel apex,
-  // spaced cleanly between the hanging Edison bulbs (0.44, 0.62, 0.79) so nothing ever overlaps or hits a wall!
+  // Keep every hanging portrait clear of the camera's central path while alternating sides.
   const tunnelSlots: Array<{t: number; lateral: number; vertical: number}> = [
-    {t: 0.28, lateral: 0, vertical: -0.04}, // First image: hangs backwards, reveals on approach, then turns aside!
-    {t: 0.52, lateral: 0, vertical: -0.02},
-    {t: 0.7, lateral: 0, vertical: 0.0},
-    {t: 0.87, lateral: 0, vertical: -0.02},
+    {t: 0.28, lateral: -1.8, vertical: -0.04},
+    {t: 0.52, lateral: 1.8, vertical: -0.02},
+    {t: 0.7, lateral: -1.8, vertical: 0.0},
+    {t: 0.87, lateral: 1.8, vertical: -0.02},
   ];
+  const galleryNarrow = width0 / Math.max(1, height0) < 0.9;
 
   const gallerySculptures: GallerySculpture3D[] = galleryPhotos.slice(0, 4).map((photo, idx) => {
     const slot = tunnelSlots[idx] ?? {
@@ -1151,7 +1142,8 @@ export function createJourneyWorld(
       lateral: 0,
       vertical: -0.02,
     };
-    const {t, lateral, vertical} = slot;
+    const {t, vertical} = slot;
+    const lateral = idx === 2 && galleryNarrow ? -0.8 : slot.lateral;
 
     const frameCenter = tunnelCurve.getPointAt(t);
     const anchorTangent = tunnelCurve.getTangentAt(t);
@@ -1245,6 +1237,7 @@ export function createJourneyWorld(
     // 4. Portrait slab & framed front/back surfaces hanging plumb at frameOffsetY
     const frameGroup = new THREE.Group();
     frameGroup.position.y = frameOffsetY;
+    frameGroup.scale.setScalar(galleryNarrow ? 1.25 : 1);
     frameRig.add(frameGroup);
 
     const slab = new THREE.Mesh(gSlabGeo, gSlabMat);
@@ -1268,29 +1261,22 @@ export function createJourneyWorld(
 
     const frontPhoto = new THREE.Mesh(gPhotoGeo, pMat);
     frontPhoto.position.z = 0.046;
+    frontPhoto.visible = false;
     frameGroup.add(frontPhoto);
 
-    // First image (idx === 0) starts TURNED BACKWARDS showing an authentic museum backing board!
-    const isFirstFlip = idx === 0;
-    if (isFirstFlip) {
-      const backTex = createArchivalBackTexture(photo.nickname, maxAniso);
-      gBackTextures.push(backTex);
-      const backMat = new THREE.MeshBasicMaterial({
-        map: backTex,
-        toneMapped: false,
-        fog: false,
-      });
-      gBackMaterials.push(backMat);
-      const backBoard = new THREE.Mesh(gPhotoGeo, backMat);
-      backBoard.position.z = -0.046;
-      backBoard.rotation.y = Math.PI;
-      frameGroup.add(backBoard);
-    } else {
-      const backPhoto = new THREE.Mesh(gPhotoGeo, pMat);
-      backPhoto.position.z = -0.046;
-      backPhoto.rotation.y = Math.PI;
-      frameGroup.add(backPhoto);
-    }
+    const backTex = createArchivalBackTexture(photo.nickname, maxAniso);
+    gBackTextures.push(backTex);
+    const backMat = new THREE.MeshBasicMaterial({
+      map: backTex,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+      fog: false,
+    });
+    gBackMaterials.push(backMat);
+    const backBoard = new THREE.Mesh(gPhotoGeo, backMat);
+    backBoard.position.z = -0.046;
+    backBoard.rotation.y = Math.PI;
+    frameGroup.add(backBoard);
 
     // Floating 3D-space nickname plaque anchored directly beneath front portrait
     const plaqueTex = createPlaqueTexture(photo.nickname, photo.tint, maxAniso);
@@ -1308,34 +1294,26 @@ export function createJourneyWorld(
     plaqueMesh.position.set(0, -1.42, 0.06);
     frameGroup.add(plaqueMesh);
 
-    // Base yaw faces dead-straight down the center tunnel axis toward the oncoming viewer
+    // Begin with the archival back facing the approaching viewer.
     _lookFlat.set(-anchorTangent.x, 0, -anchorTangent.z).normalize();
     const baseYaw = Math.atan2(_lookFlat.x, _lookFlat.z);
-    const startYaw = baseYaw + (isFirstFlip ? Math.PI : 0);
+    const startYaw = baseYaw + Math.PI;
     frameRig.rotation.y = startYaw;
-    void _axisZ;
 
     return {
       ceilingPivot,
       frameRig,
-      anchorPoint,
-      tangentDir: anchorTangent.clone().normalize(),
-      lateralDir: anchorLateral.clone().normalize(),
-      baseYaw,
-      flipOnApproach: isFirstFlip,
-      swingPitch: 0,
-      swingPitchVel: 0,
-      swingRoll: 0,
-      swingRollVel: 0,
+      frameCenter: frameCenter.clone(),
+      frontPhoto,
+      backBoard,
       currentYaw: startYaw,
       yawVel: 0,
-      breezePhase: idx * 1.9 + 0.4,
-      prevSignedDist: t,
       t,
       lateral,
       vertical,
     };
   });
+  let lastCameraTunnelT = 0;
 
   // -------------------------------------------------------------------------
   // 4. EXPANSIVE WEBGL AURORA SANCTUARY
@@ -1516,10 +1494,13 @@ export function createJourneyWorld(
   let wallPortraitTex: THREE.CanvasTexture | null = null;
   const baseWallPhoto = galleryPhotos[0] ?? faces[0];
   const envWallUrl = getAppEnv().SANCTUARY_WALL_IMAGE_URL.trim();
-  const wallPhoto: MediaPhoto | undefined = envWallUrl
+  const bundledWallUrl = resolveAssetUrl('files', 'sanctuary-wall-image');
+  const wallUrl =
+    envWallUrl.startsWith('/src/assets/files/') && bundledWallUrl ? bundledWallUrl : envWallUrl;
+  const wallPhoto: MediaPhoto | undefined = wallUrl
     ? {
         id: 'sanctuary-wall',
-        url: envWallUrl,
+        url: wallUrl,
         nickname: baseWallPhoto?.nickname ?? 'Mishelle',
         caption: baseWallPhoto?.caption ?? 'Mishelle',
         shapeClass: baseWallPhoto?.shapeClass ?? 'impossible-frame--mobius',
@@ -2379,46 +2360,51 @@ export function createJourneyWorld(
           0,
           1,
         );
+        const movingForward = cameraTunnelT >= lastCameraTunnelT;
+        lastCameraTunnelT = cameraTunnelT;
+        let activeGalleryIndex = 0;
+        if (movingForward) {
+          const nextIndex = gallerySculptures.findIndex((sc) => sc.t >= cameraTunnelT);
+          activeGalleryIndex =
+            nextIndex < 0 ? gallerySculptures.length - 1 : nextIndex;
+        } else {
+          for (let idx = gallerySculptures.length - 1; idx >= 0; idx--) {
+            if (gallerySculptures[idx].t <= cameraTunnelT) {
+              activeGalleryIndex = idx;
+              break;
+            }
+          }
+        }
         for (let idx = 0; idx < gallerySculptures.length; idx++) {
           const sc = gallerySculptures[idx];
+          const isActive = idx === activeGalleryIndex;
           const signedDist = sc.t - cameraTunnelT; // >0 ahead, 0 beside, <0 passed
           const absDist = Math.abs(signedDist);
-          const turnSide = idx % 2 === 0 ? 1 : -1; // alternate swivel direction gracefully
-
-          // Keep the rope & brass swivel strictly STRAIGHT & PLUMB in the center of the tunnel
-          // (zero sideways slant toward the walls, only a whisper of natural vertical stillness)
-          const draftAlong = Math.sin(animClock * 0.95 + sc.breezePhase) * 0.012;
-          const draftYaw = Math.sin(animClock * 0.62 + sc.breezePhase * 0.7) * 0.025;
-          sc.swingPitchVel +=
-            ((draftAlong - sc.swingPitch) * 14 - sc.swingPitchVel * 4.5) * dt;
-          sc.swingPitch += sc.swingPitchVel * dt;
-          sc.swingRoll = 0;
-          sc.swingRollVel = 0;
-
-          // Strictly plumb hanging orientation (only subtle along-tunnel breath, zero side tilt!)
-          _swingQAlong.setFromAxisAngle(sc.lateralDir, sc.swingPitch);
-          sc.ceilingPivot.quaternion.copy(_swingQAlong);
-
-          // First image hangs backwards showing its archival walnut backing until you approach,
-          // then turns 180° around Y to reveal the portrait straight ahead!
-          const flipProgress = sc.flipOnApproach
-            ? 1 - THREE.MathUtils.smoothstep(0.11, 0.22, signedDist)
-            : 1;
-
-          // As you get close to pass by, rotate smoothly around the Y axis (~86° edge-on)
-          // like a revolving gallery frame on its ceiling swivel so you glide straight past it!
-          const passTurn = 1 - THREE.MathUtils.smoothstep(0.01, 0.1, absDist);
+          const toCameraX = camera.position.x - sc.frameCenter.x;
+          const toCameraZ = camera.position.z - sc.frameCenter.z;
+          const cameraYaw = Math.atan2(toCameraX, toCameraZ);
+          const turnSide = idx % 2 === 0 ? 1 : -1;
+          const revealProgress = isActive
+            ? 1 - THREE.MathUtils.smoothstep(absDist, 0.1, 0.24)
+            : 0;
+          const passTurn = isActive
+            ? 1 - THREE.MathUtils.smoothstep(absDist, 0.025, 0.1)
+            : 0;
+          sc.frontPhoto.visible = isActive && revealProgress > 0;
+          sc.backBoard.visible = !isActive || revealProgress <= 0.5;
           const targetYaw =
-            sc.baseYaw +
-            (sc.flipOnApproach ? Math.PI * (1 - flipProgress) : 0) +
-            turnSide * passTurn * (Math.PI * 0.48) +
-            draftYaw * (1 - passTurn);
+            cameraYaw +
+            Math.PI * (1 - revealProgress) +
+            turnSide * passTurn * 1.05;
 
-          // Smooth weighted swivel around the brass ceiling Y axis
-          sc.yawVel += ((targetYaw - sc.currentYaw) * 14 - sc.yawVel * 4.6) * dt;
+          // Face the viewer on approach, then turn aside before the camera reaches the frame.
+          const yawError = Math.atan2(
+            Math.sin(targetYaw - sc.currentYaw),
+            Math.cos(targetYaw - sc.currentYaw),
+          );
+          sc.yawVel += (yawError * 36 - sc.yawVel * 11.5) * dt;
           sc.currentYaw += sc.yawVel * dt;
           sc.frameRig.rotation.y = sc.currentYaw;
-          sc.prevSignedDist = signedDist;
 
           // Subtle breathing pulse on the frame without breaking physical cord attachment
           const beatScale = 1 + (isPlaying ? sample.beatPulse * 0.016 : 0);
@@ -2447,7 +2433,7 @@ export function createJourneyWorld(
 
         // Fade the monumental Portrait Sanctuary Wall smoothly in across the far end of the ripples
         const wallFadeIn = THREE.MathUtils.smoothstep(p, 0.68, 0.785);
-        const wallFadeOut = 1 - THREE.MathUtils.smoothstep(p, 0.942, 0.968);
+        const wallFadeOut = 1 - THREE.MathUtils.smoothstep(p, 0.955, 0.98);
         const wallVis = wallFadeIn * wallFadeOut;
         wallPortraitUniforms.uOpacity.value = wallVis;
         wallPortraitUniforms.uTime.value = animClock;
