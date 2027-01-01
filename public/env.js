@@ -21,7 +21,7 @@ window.APP_ENV = {
   CORNER_LOGO: 'BONARERI',
 
   /** Short affection nicknames used across the app. Allowed: array of strings. */
-  NICKNAMES: ['Mishelle', 'Mish', 'Babe', 'Bebe', 'Happy'],
+  NICKNAMES: ['Mishelle', 'Mish', 'Babe', 'Bebe', 'Happy💖'],
 
   /** Your full name / signature. Allowed: any string. */
   PARTNER_NAME: 'Patrick Ngotho',
@@ -42,7 +42,7 @@ window.APP_ENV = {
    * Enable or disable the opening password gate.
    * Allowed: true (ask for password) | false (open directly on tap/click)
    */
-  PASSWORD_ENABLED: false,
+  PASSWORD_ENABLED: true,
 
   /**
    * Accepted password(s) — her second name!
@@ -54,25 +54,25 @@ window.APP_ENV = {
    * Whether uppercase/lowercase must match exactly.
    * Allowed: false (recommended, forgiving) | true (exact case required)
    */
-  PASSWORD_CASE_SENSITIVE: false,
+  PASSWORD_CASE_SENSITIVE: true,
 
   /** Heading shown above the engraved letter slots. Allowed: any string. */
   PASSWORD_PROMPT: 'Enter your second name',
 
   /** Soft line displayed under her name above the seal. Allowed: any string. */
-  PASSWORD_SUBTITLE: 'A private world, sealed for you',
+  PASSWORD_SUBTITLE: 'A private world, encrypted with love',
 
   /** Button label to submit / unlock. Allowed: short string. */
   PASSWORD_BUTTON_TEXT: 'Unlock',
 
   /** Message shown gently if the entered name doesn't match. Allowed: any string. */
-  PASSWORD_ERROR_TEXT: 'Not quite the name on this seal — try again.',
+  PASSWORD_ERROR_TEXT: 'Am Rick, I wont let you pass till you get the pass right.',
 
   /**
    * Optional clue shown below the lock when she clicks "Need a hint?" (or leave '').
    * Allowed: any string or '' to hide the hint button entirely.
    */
-  PASSWORD_HINT: 'The name shining quietly in the top corner of our world.',
+  PASSWORD_HINT: 'Reli😃 is a powerful hint',
 
   // --------------------------------------------------------------------------
   // 3. AUDIO / SOUNDTRACK
@@ -88,7 +88,7 @@ window.APP_ENV = {
    * Starting volume level.
    * Allowed: number from 0.0 (muted) to 1.0 (full volume). Recommended: 0.7 - 0.85
    */
-  AUDIO_DEFAULT_VOLUME: 0,
+  AUDIO_DEFAULT_VOLUME: 7.5,
 
   // --------------------------------------------------------------------------
   // 4. NEW YEAR COUNTDOWN GATE (Optional pre-launch lock)
@@ -98,7 +98,7 @@ window.APP_ENV = {
    * Allowed: 'testing' (countdown OFF, go straight to password lock)
    *        | 'live'    (countdown ON until LAUNCH_TARGET_ISO passes)
    */
-  LAUNCH_MODE: 'testing',
+  LAUNCH_MODE: 'live',
 
   /**
    * Target unlock timestamp when LAUNCH_MODE is 'live'.
@@ -107,10 +107,10 @@ window.APP_ENV = {
    *   Visitor local midnight: '2027-01-01T00:00:00'
    *   Kenya time (EAT +03:00): '2027-01-01T00:00:00+03:00'
    */
-  LAUNCH_TARGET_ISO: '2027-01-01T00:00:00',
+  LAUNCH_TARGET_ISO: '2027-01-01T10:00:00',
 
   LAUNCH_COUNTDOWN_TITLE: 'A gift from RickDeazer',
-  LAUNCH_COUNTDOWN_FOOTER: 'Opens at midnight · 2027',
+  LAUNCH_COUNTDOWN_FOOTER: 'Opens tomorrow at 11:30 · 2027',
   LAUNCH_REVEAL_HEADLINE: 'Happy New Year',
   LAUNCH_REVEAL_SUBTITLE: 'A gift from RickDeazer',
   LAUNCH_REVEAL_YEAR: '2027',
@@ -151,7 +151,9 @@ window.APP_ENV = {
   CUBE_IMAGE_6_BOTTOM_URL:
     '/src/assets/files/cube-image-6-bottom.jpg',
 
-  /** 4 gallery portraits floating inside the 3D tunnel. */
+  /** 5 gallery portraits floating inside the 3D tunnel. */
+  TUNNEL_IMAGE_0_URL:
+    '/src/assets/files/tunnel-image-0.jpg',
   TUNNEL_IMAGE_1_URL:
     '/src/assets/files/tunnel-image-1.jpg',
   TUNNEL_IMAGE_2_URL:

@@ -525,6 +525,27 @@ export function createJourneyWorld(
   vaultDoorsGroup.add(doorPivotL, doorPivotR);
   cubeGroup.add(vaultDoorsGroup);
 
+  // Keep the cube's perimeter visible after its exit-face panel is replaced by the doors.
+  const doorFrameGroup = new THREE.Group();
+  doorFrameGroup.position.copy(cubePanels[3].basePos);
+  doorFrameGroup.rotation.copy(cubePanels[3].group.rotation);
+  const doorFrameThickness = 0.065;
+  const doorFrameHorizontalGeo = new THREE.BoxGeometry(cubeSize, doorFrameThickness, 0.075);
+  const doorFrameVerticalGeo = new THREE.BoxGeometry(doorFrameThickness, cubeSize, 0.075);
+  const doorFrameOffset = cubeSize * 0.5 - doorFrameThickness * 0.5;
+  for (const y of [-doorFrameOffset, doorFrameOffset]) {
+    const rail = new THREE.Mesh(doorFrameHorizontalGeo, panelEdgeMat);
+    rail.position.set(0, y, 0.04);
+    doorFrameGroup.add(rail);
+  }
+  for (const x of [-doorFrameOffset, doorFrameOffset]) {
+    const rail = new THREE.Mesh(doorFrameVerticalGeo, panelEdgeMat);
+    rail.position.set(x, 0, 0.04);
+    doorFrameGroup.add(rail);
+  }
+  doorFrameGroup.visible = false;
+  cubeGroup.add(doorFrameGroup);
+
   // Glowing 3D Portal Iris Rings blooming when zooming through Face 6 into the tunnel
   const portalIrisGroup = new THREE.Group();
   portalIrisGroup.position.set(0, 0, -2.5);
@@ -901,8 +922,11 @@ export function createJourneyWorld(
 
   interface GallerySculpture3D {
     group: THREE.Group;
-    ringA: THREE.Mesh;
-    ringB: THREE.Mesh;
+    hangingString: THREE.Group;
+    anchorPoint: THREE.Vector3;
+    flipOnApproach: boolean;
+    swingAngle: number;
+    swingVelocity: number;
     t: number;
     lateral: number;
     vertical: number;
@@ -911,6 +935,40 @@ export function createJourneyWorld(
   const gPhotoGeo = new THREE.PlaneGeometry(1.76, 2.2);
   const gPlaqueGeo = new THREE.PlaneGeometry(1.42, 0.36);
   const gSlabGeo = new RoundedBoxGeometry(1.9, 2.34, 0.08, 3, 0.04);
+  const gStringGeo = new THREE.CylinderGeometry(0.007, 0.011, 1, 8);
+  const gStringTwistGeos = [0, 1, 2].map((strand) => {
+    const points: THREE.Vector3[] = [];
+    const phase = (strand / 3) * Math.PI * 2;
+    for (let i = 0; i <= 48; i++) {
+      const t = i / 48;
+      const angle = phase + t * Math.PI * 2 * 4;
+      points.push(
+        new THREE.Vector3(Math.cos(angle) * 0.01, t - 0.5, Math.sin(angle) * 0.01),
+      );
+    }
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 96, 0.0032, 5, false);
+  });
+  const gStringMat = new THREE.MeshStandardMaterial({
+    color: 0x5e4936,
+    roughness: 0.88,
+    metalness: 0.04,
+    fog: false,
+  });
+  const gStringTwistMat = new THREE.MeshStandardMaterial({
+    color: 0xc1a47a,
+    roughness: 0.82,
+    metalness: 0.08,
+    fog: false,
+  });
+  const gAnchorPlateGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.026, 16);
+  const gAnchorLoopGeo = new THREE.TorusGeometry(0.036, 0.006, 6, 16);
+  const gAnchorMat = new THREE.MeshStandardMaterial({
+    color: 0x987247,
+    roughness: 0.4,
+    metalness: 0.72,
+    emissive: 0x241708,
+    fog: false,
+  });
   const gSlabMat = new THREE.MeshStandardMaterial({
     color: 0x0b1224,
     metalness: 0.9,
@@ -919,16 +977,17 @@ export function createJourneyWorld(
     envMapIntensity: 1.8,
     fog: false,
   });
-  const gRingAGeo = new THREE.TorusGeometry(1.42, 0.018, 12, 64);
-  const gRingBGeo = new THREE.TorusGeometry(1.58, 0.012, 10, 64);
 
   const gPhotoTextures: THREE.CanvasTexture[] = [];
   const gPhotoMaterials: THREE.MeshBasicMaterial[] = [];
   const gPlaqueTextures: THREE.CanvasTexture[] = [];
   const gPlaqueMaterials: THREE.MeshBasicMaterial[] = [];
-  const gRingMaterials: THREE.MeshBasicMaterial[] = [];
+  const _galleryStringStart = new THREE.Vector3();
+  const _galleryStringEnd = new THREE.Vector3();
+  const _galleryStringDirection = new THREE.Vector3();
+  const _galleryStringAxis = new THREE.Vector3(0, 1, 0);
 
-  const gallerySculptures: GallerySculpture3D[] = galleryPhotos.slice(0, 4).map((photo, idx) => {
+  const gallerySculptures: GallerySculpture3D[] = galleryPhotos.slice(0, 5).map((photo, idx) => {
     const group = new THREE.Group();
     const slab = new THREE.Mesh(gSlabGeo, gSlabMat);
     group.add(slab);
@@ -956,6 +1015,7 @@ export function createJourneyWorld(
     const backPhoto = new THREE.Mesh(gPhotoGeo, pMat);
     backPhoto.position.z = -0.045;
     backPhoto.rotation.y = Math.PI;
+    backPhoto.visible = idx !== 4;
     group.add(backPhoto);
 
     // Floating 3D-space nickname plaque anchored directly beneath portrait
@@ -974,38 +1034,45 @@ export function createJourneyWorld(
     plaqueMesh.position.set(0, -1.42, 0.06);
     group.add(plaqueMesh);
 
-    const ringMatA = new THREE.MeshBasicMaterial({
-      color: idx % 2 === 0 ? 0xfde68a : 0xfda4af,
-      transparent: true,
-      opacity: 0.56,
-      toneMapped: false,
-      fog: false,
-    });
-    const ringMatB = new THREE.MeshBasicMaterial({
-      color: 0xd6bfa2,
-      transparent: true,
-      opacity: 0.36,
-      toneMapped: false,
-      fog: false,
-    });
-    gRingMaterials.push(ringMatA, ringMatB);
+    const hangingString = new THREE.Group();
+    hangingString.add(new THREE.Mesh(gStringGeo, gStringMat));
+    for (const geometry of gStringTwistGeos) {
+      hangingString.add(new THREE.Mesh(geometry, gStringTwistMat));
+    }
+    tunnelGroup.add(hangingString);
 
-    const ringA = new THREE.Mesh(gRingAGeo, ringMatA);
-    ringA.scale.set(0.95, 1.12, 1);
-    group.add(ringA);
-
-    const ringB = new THREE.Mesh(gRingBGeo, ringMatB);
-    ringB.scale.set(1.02, 1.18, 1);
-    group.add(ringB);
+    const t = idx === 4 ? 0.27 : 0.56 + idx * 0.115;
+    const lateral = idx === 4 ? -1.42 : idx % 2 === 0 ? -1.42 : 1.42;
+    const vertical = idx === 4 ? -0.18 : idx % 2 === 0 ? 0.14 : -0.14;
+    const anchorPoint = tunnelCurve.getPointAt(t);
+    const anchorTangent = tunnelCurve.getTangentAt(t);
+    const anchorLateral = new THREE.Vector3()
+      .crossVectors(anchorTangent, new THREE.Vector3(0, 1, 0))
+      .normalize();
+    anchorPoint.addScaledVector(anchorLateral, lateral);
+    anchorPoint.y += Math.sqrt(3.22 * 3.22 - lateral * lateral) - 0.12;
+    const anchor = new THREE.Group();
+    anchor.position.copy(anchorPoint);
+    const anchorPlate = new THREE.Mesh(gAnchorPlateGeo, gAnchorMat);
+    anchorPlate.position.y = -0.012;
+    anchor.add(anchorPlate);
+    const anchorLoop = new THREE.Mesh(gAnchorLoopGeo, gAnchorMat);
+    anchorLoop.rotation.x = Math.PI / 2;
+    anchorLoop.position.y = -0.038;
+    anchor.add(anchorLoop);
+    tunnelGroup.add(anchor);
 
     tunnelGroup.add(group);
     return {
       group,
-      ringA,
-      ringB,
-      t: 0.56 + idx * 0.115,
-      lateral: idx % 2 === 0 ? -1.42 : 1.42,
-      vertical: idx % 2 === 0 ? 0.14 : -0.14,
+      hangingString,
+      anchorPoint,
+      flipOnApproach: idx === 4,
+      swingAngle: 0,
+      swingVelocity: 0,
+      t,
+      lateral,
+      vertical,
     };
   });
 
@@ -1842,6 +1909,7 @@ export function createJourneyWorld(
           : THREE.MathUtils.clamp((u2 - 0.04) / 0.62, 0, 1);
         const showDoors = u2 > 0.015 || doorProgress > 0.01 || extDoorShake > 0.01;
         vaultDoorsGroup.visible = showDoors;
+        doorFrameGroup.visible = showDoors;
         cubePanels[3].group.visible = !showDoors;
         cubePanels[2].group.visible = u2 < 0.08 && doorProgress < 0.14;
         innerCoreMesh.visible = u2 < 0.03 && doorProgress < 0.08;
@@ -1899,9 +1967,9 @@ export function createJourneyWorld(
         targetFov = (isNarrow ? 56 : 52) + (isPlaying ? sample.bass * 1.6 : 0);
       } else if (p <= actBookEnd) {
         cubeGroup.visible = false;
-        // Quintic zero-jerk ease seamlessly gliding from exact tunnel exit (0, 0, -128) right onto the open book
+        // Begin moving immediately at the tunnel exit, then ease to a stop over the open book
         const u4 = Math.min(1, (p - actTunnelEnd) / 0.08);
-        const smoothU4 = u4 * u4 * u4 * (u4 * (u4 * 6 - 15) + 10);
+        const smoothU4 = u4 + u4 * u4 - u4 * u4 * u4;
 
         const dims = passport3d.getBookDimensions();
         const openFactor = passport3d.getOpenFactor();
@@ -1967,7 +2035,7 @@ export function createJourneyWorld(
       skyDome.position.copy(camera.position);
 
       // -----------------------------------------------------------------------
-      // TUNNEL GATES, STARS & 4 REAL 3D PORTRAIT SCULPTURES (Acts 2..4)
+      // TUNNEL GATES, STARS & 5 REAL 3D PORTRAIT SCULPTURES (Acts 2..4)
       // -----------------------------------------------------------------------
       const showTunnel = p > 0.28 && p < 0.84;
       tunnelGroup.visible = showTunnel;
@@ -2022,6 +2090,11 @@ export function createJourneyWorld(
         starsMesh.instanceMatrix.needsUpdate = true;
         void _tmpV;
 
+        const cameraTunnelT = THREE.MathUtils.clamp(
+          (p - act2End) / (actTunnelEnd - act2End),
+          0,
+          1,
+        );
         for (let idx = 0; idx < gallerySculptures.length; idx++) {
           const sc = gallerySculptures[idx];
           sampleTunnelFn(sc.t, sc.lateral, sc.vertical, _pos);
@@ -2029,33 +2102,47 @@ export function createJourneyWorld(
           const dist = _toPortrait.length();
           const centerPull = Math.exp(-Math.pow((dist - 7.4) / 5.2, 2));
 
-          const adjLat = sc.lateral * (1 - centerPull * 0.72);
-          const adjVert =
-            sc.vertical * (1 - centerPull * 0.65) +
-            Math.sin(animClock * 0.85 + idx) * (0.08 + sample.mid * 0.09);
-          sampleTunnelFn(sc.t, adjLat, adjVert, _pos);
+          sampleTunnelFn(sc.t, sc.lateral, sc.vertical, _pos);
 
-          sc.group.position.copy(_pos);
+          const distanceAlongTunnel = sc.t - cameraTunnelT;
+          const approach = 1 - THREE.MathUtils.smoothstep(0.02, 0.2, Math.abs(distanceAlongTunnel));
+          const approachDirection = distanceAlongTunnel >= 0 ? 1 : -1;
+          const swingTarget = approach * (sc.lateral < 0 ? 1 : -1) * 0.19;
+          sc.swingVelocity += ((swingTarget - sc.swingAngle) * 18 - sc.swingVelocity * 6) * dt;
+          sc.swingAngle += sc.swingVelocity * dt;
+          sc.group.position.copy(_pos).addScaledVector(_tan, Math.sin(sc.swingAngle) * 1.35);
           sc.group.lookAt(camera.position);
+          const reveal = sc.flipOnApproach
+            ? 1 - THREE.MathUtils.smoothstep(0.015, 0.2, distanceAlongTunnel)
+            : 1;
           sc.group.rotateY(
-            (idx % 2 === 0 ? 0.2 : -0.2) * (1 - centerPull * 0.75) +
-              Math.sin(animClock * 0.7 + idx) * 0.1,
+            (sc.flipOnApproach ? Math.PI * (1 - reveal) : 0) +
+              approachDirection * approach * 0.12,
           );
+          sc.group.rotateX(sc.swingAngle);
+          sc.group.rotateZ(-approachDirection * approach * 0.035);
           const pScale =
             THREE.MathUtils.clamp(0.86 + centerPull * 0.34, 0.8, 1.25) *
             (1 + sample.beatPulse * 0.055);
           sc.group.scale.setScalar(pScale);
 
-          sc.ringA.rotation.set(
-            Math.sin(animClock * 0.9 + idx) * 0.42,
-            Math.cos(animClock * 0.7 + idx) * 0.35,
-            animClock * 0.55 + idx,
+          sc.group.updateMatrixWorld(true);
+          _galleryStringStart
+            .set(0, 1.17, 0)
+            .applyMatrix4(sc.group.matrixWorld);
+          _galleryStringEnd.copy(sc.anchorPoint);
+          _galleryStringEnd.y -= 0.07;
+          _galleryStringDirection.subVectors(_galleryStringEnd, _galleryStringStart);
+          const stringLength = _galleryStringDirection.length();
+          sc.hangingString.position
+            .copy(_galleryStringStart)
+            .add(_galleryStringEnd)
+            .multiplyScalar(0.5);
+          sc.hangingString.quaternion.setFromUnitVectors(
+            _galleryStringAxis,
+            _galleryStringDirection.normalize(),
           );
-          sc.ringB.rotation.set(
-            Math.cos(animClock * 0.75 + idx) * 0.48,
-            Math.sin(animClock * 0.95 + idx) * 0.38,
-            -animClock * 0.42 - idx,
-          );
+          sc.hangingString.scale.set(1, stringLength, 1);
         }
       }
 
@@ -2151,6 +2238,8 @@ export function createJourneyWorld(
       doorGeoR.dispose();
       doorBackGeo.dispose();
       doorTrimGeo.dispose();
+      doorFrameHorizontalGeo.dispose();
+      doorFrameVerticalGeo.dispose();
       doorTrimMat.dispose();
       doorMatL.dispose();
       doorMatR.dispose();
@@ -2192,14 +2281,18 @@ export function createJourneyWorld(
       gPhotoGeo.dispose();
       gPlaqueGeo.dispose();
       gSlabGeo.dispose();
+      gStringGeo.dispose();
       gSlabMat.dispose();
-      gRingAGeo.dispose();
-      gRingBGeo.dispose();
+      gStringMat.dispose();
+      gStringTwistGeos.forEach((geo) => geo.dispose());
+      gStringTwistMat.dispose();
+      gAnchorPlateGeo.dispose();
+      gAnchorLoopGeo.dispose();
+      gAnchorMat.dispose();
       gPhotoMaterials.forEach((m) => m.dispose());
       gPhotoTextures.forEach((t) => t.dispose());
       gPlaqueMaterials.forEach((m) => m.dispose());
       gPlaqueTextures.forEach((t) => t.dispose());
-      gRingMaterials.forEach((m) => m.dispose());
       oceanGeo.dispose();
       oceanMat.dispose();
       curtainGeo.dispose();

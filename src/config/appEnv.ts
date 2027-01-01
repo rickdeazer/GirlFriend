@@ -36,6 +36,7 @@ export interface AppEnvConfig {
   CUBE_IMAGE_5_TOP_URL: string;
   CUBE_IMAGE_6_BOTTOM_URL: string;
 
+  TUNNEL_IMAGE_0_URL: string;
   TUNNEL_IMAGE_1_URL: string;
   TUNNEL_IMAGE_2_URL: string;
   TUNNEL_IMAGE_3_URL: string;
@@ -140,6 +141,7 @@ export const DEFAULT_APP_ENV: AppEnvConfig = {
   CUBE_IMAGE_6_BOTTOM_URL:
     'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=85',
 
+  TUNNEL_IMAGE_0_URL: '/src/assets/files/tunnel-image-0.jpg',
   TUNNEL_IMAGE_1_URL:
     'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=800&q=85',
   TUNNEL_IMAGE_2_URL:

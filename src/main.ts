@@ -465,7 +465,7 @@ async function bootstrap(): Promise<void> {
     // Gently pull the viewer forward through the swinging golden doors into the tunnel
     const introH = loveIntroEl.offsetHeight || 0;
     const maxS = Math.max(1, depthDriverEl.offsetHeight - window.innerHeight);
-    window.scrollTo({top: introH + maxS * 0.41, behavior: 'smooth'});
+    window.scrollTo({top: introH + maxS * 0.47, behavior: 'smooth'});
   });
 
   doorNoBtn.addEventListener('click', (e) => {
@@ -516,7 +516,7 @@ async function bootstrap(): Promise<void> {
     );
 
     // Calmer, silkier scroll damping from tunnel exit through the 3D book so transitions & pages feel effortless
-    const scrollDamp = lastProgress > 0.68 && lastProgress < 0.965 ? 4.2 : 9.2;
+    const scrollDamp = lastProgress > 0.68 && lastProgress < 0.965 ? 10.5 : 9.2;
     smoothedScrollY += (clampedTarget - smoothedScrollY) * (1 - Math.exp(-scrollDamp * dt));
     const journeyProgress = Math.max(0, Math.min(1, smoothedScrollY / maxScroll));
     lastProgress = journeyProgress;
@@ -618,7 +618,7 @@ async function bootstrap(): Promise<void> {
     if (!musicAwakened || journeyProgress < 0.67) {
       bookRevealTriggered = false;
       bookRevealT = 0;
-    } else if (!bookRevealTriggered && journeyProgress >= 0.742) {
+    } else if (!bookRevealTriggered && journeyProgress >= 0.70) {
       bookRevealTriggered = true;
     }
     if (bookRevealTriggered) {

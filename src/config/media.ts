@@ -148,6 +148,14 @@ export const MEDIA = {
       shapeClass: 'impossible-frame--orbital',
       tint: '#6366F1',
     },
+    {
+      id: 'gal-0',
+      url: CUSTOM_ASSETS.tunnel[4] ?? DEFAULT_APP_ENV.TUNNEL_IMAGE_0_URL,
+      nickname: 'Mishelle',
+      caption: 'Mishelle',
+      shapeClass: 'impossible-frame--mobius',
+      tint: '#E11D48',
+    },
   ] satisfies MediaPhoto[],
 
   stories: [

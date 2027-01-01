@@ -2861,6 +2861,36 @@ body.is-cosmos .portal-sep {
     display: none;
   }
 
+  .ending-timer-band {
+    align-self: center;
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+  }
+
+  .ending-timer-label {
+    width: 100%;
+    text-align: center;
+  }
+
+  .ending-timer-row {
+    width: min(100%, 280px);
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 14px 8px;
+  }
+
+  .ending-timer-unit {
+    width: 100%;
+    min-width: 0;
+    justify-self: center;
+    text-align: center;
+  }
+
   .ending-stage-inner {
     padding-top: clamp(112px, 16vh, 150px);
     padding-bottom: 100px;

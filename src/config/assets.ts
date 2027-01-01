@@ -63,6 +63,7 @@ export const CUSTOM_ASSETS = {
     envOrLocal(appEnv.TUNNEL_IMAGE_2_URL, 'tunnel', 'tunnel-2'),
     envOrLocal(appEnv.TUNNEL_IMAGE_3_URL, 'tunnel', 'tunnel-3'),
     envOrLocal(appEnv.TUNNEL_IMAGE_4_URL, 'tunnel', 'tunnel-4'),
+    envOrLocal(appEnv.TUNNEL_IMAGE_0_URL, 'tunnel', 'tunnel-0'),
   ],
   stories: [
     envOrLocal(appEnv.STORY_IMAGE_1_URL, 'stories', 'story-1'),
