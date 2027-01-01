@@ -42,7 +42,7 @@ window.APP_ENV = {
    * Enable or disable the opening password gate.
    * Allowed: true (ask for password) | false (open directly on tap/click)
    */
-  PASSWORD_ENABLED: true,
+  PASSWORD_ENABLED: false,
 
   /**
    * Accepted password(s) — her second name!
@@ -227,11 +227,11 @@ window.APP_ENV = {
    * Allowed: array of strings (add or remove as many as you like).
    */
   DOOR_NO_MESSAGES: [
-    'Nice try… this door only opens with Rick.',
-    'Still locked! It knows you belong beside Rick.',
-    'The door shook its head — try saying Yes this time.',
-    'Even the hinges are rooting for us, Mish.',
-    'No sneaking around it… come walk with Rick.',
+    'Nyenye ni wewe 😂.',
+    'Aye ne pupu 😁.',
+    'Nyenye aki surely.. 😟',
+    'Aki gakii!!😂 Mnyenyi wewe!',
+    'Shinda apo... YES it now nahh,,💝.',
   ],
 
   // --------------------------------------------------------------------------

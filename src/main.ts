@@ -412,7 +412,7 @@ async function bootstrap(): Promise<void> {
         </h1>
         <div class="stories-container" data-love-stories></div>
         <div class="love-intro-cue">
-          <span>Scroll to enter</span>
+          <span>BABY AM HAPPY 💝🥰 KEEP SCROLLING.</span>
           <span class="love-intro-arrow" aria-hidden="true">&darr;</span>
         </div>
       </div>
@@ -431,11 +431,11 @@ async function bootstrap(): Promise<void> {
           <p class="door-prompt-return" data-door-return hidden>
             You travelled the journey back and must open the door again.
           </p>
-          <p class="door-prompt-eyebrow">Beyond this door</p>
-          <h3 class="door-prompt-question">Proceed with Rick?</h3>
+          <p class="door-prompt-eyebrow">\\\\WAIT//</p>
+          <h3 class="door-prompt-question">Do you love Rick?</h3>
           <div class="door-prompt-actions">
-            <button type="button" class="door-btn door-btn--yes" data-door-yes>Yes</button>
-            <button type="button" class="door-btn door-btn--no" data-door-no>No</button>
+            <button type="button" class="door-btn door-btn--yes" data-door-yes>Yes 💯</button>
+            <button type="button" class="door-btn door-btn--no" data-door-no>Nyenye</button>
           </div>
           <p class="door-prompt-msg" data-door-msg aria-live="polite"></p>
         </div>

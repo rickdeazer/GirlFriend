@@ -162,8 +162,8 @@ export const MEDIA = {
     {
       indexLabel: 'I',
       nickname: 'Mishelle',
-      title: 'The hour the quiet found a rhythm',
-      body: 'Before anything had a name, you walked in with the easiest calm. Ordinary minutes around you began keeping cleaner time.',
+      title: 'Dear wambebis',
+      body: 'I wanted to express my love for you in a unique way, dino know what really would make you feel this I want you to feel 😢😃.',
       photo: {
         id: 'story-1',
         url: CUSTOM_ASSETS.stories[0] ?? DEFAULT_APP_ENV.STORY_IMAGE_1_URL,
@@ -176,8 +176,8 @@ export const MEDIA = {
     {
       indexLabel: 'II',
       nickname: 'Mish',
-      title: 'Softened into syllables',
-      body: 'Mishelle when the room listens. Mish mid-laugh. Babe and Bebe after dusk. Happy because that is simply what remains whenever you leave a room.',
+      title: 'Memories',
+      body: 'Nevertheless, I remember you sain to me that "wen it comes to anything regarding food,,, should always count you in" got me thinking..💭. But to be sincere, you don even eat alot. Nkashindwa ningedoo.. 🤔',
       photo: {
         id: 'story-2',
         url: CUSTOM_ASSETS.stories[1] ?? DEFAULT_APP_ENV.STORY_IMAGE_2_URL,
@@ -190,8 +190,8 @@ export const MEDIA = {
     {
       indexLabel: 'III',
       nickname: 'Happy',
-      title: 'Tuned to Oh No',
-      body: 'Every sway, curl of light, and pulse follows the exact contour of our song—staying with it note for note, pausing when it breathes.',
+      title: 'Decision',
+      body: 'I settled at making you this artistic piece to demonstrate my forever⏱️ kind of love for you.💖 I wanted to make every part of this make our love feel empirical. Someething you can feel, touch and see. Thats Genius🦾 hahaa!!',
       photo: {
         id: 'story-3',
         url: CUSTOM_ASSETS.stories[2] ?? DEFAULT_APP_ENV.STORY_IMAGE_3_URL,

@@ -28,10 +28,10 @@ interface RomanticLineDef {
 }
 
 const ROMANTIC_LINES: RomanticLineDef[] = [
-  {t: 0.13, lateral: -0.78, vertical: 0.34, text: 'Even in the darkest places,', accentWord: 'Mish'},
-  {t: 0.27, lateral: 0.72, vertical: -0.18, text: 'we still walk our love through hard times.', accentWord: 'Babe'},
-  {t: 0.45, lateral: -0.68, vertical: 0.26, text: 'And when we reach the light,', accentWord: 'Bebe'},
-  {t: 0.61, lateral: 0.74, vertical: 0.22, text: 'we still walk through every bright day together.', accentWord: 'Happy'},
+  {t: 0.13, lateral: -0.78, vertical: 0.34, text: 'Rick loves you too...💞 ,', accentWord: 'Mish,,'},
+  {t: 0.27, lateral: 0.72, vertical: -0.18, text: 'This dark part of the tunnel signifies the  downs we"ve been through together.', accentWord: 'Baby,,'},
+  {t: 0.45, lateral: -0.68, vertical: 0.26, text: 'Every dark cloud has a silver lining, here is light, the ups of our relationship. Its the longer part. Keep scrolling baby.', accentWord: 'But,,'},
+  {t: 0.61, lateral: 0.74, vertical: 0.22, text: 'Wewe ni wa mine, pekeangu🙈😂', accentWord: 'Even Kabella knows'},
 ];
 
 /**
