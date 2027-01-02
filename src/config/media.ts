@@ -206,37 +206,41 @@ export const MEDIA = {
   poem: [
     {
       lines: [
-        'I call you <em>Mishelle</em> when morning clears the glass,',
-        '<em>Mish</em> in the middle of a half-finished laugh.',
+        'We so bird together, When we make haste, before its 10:00',
+        'When we SNAKE in, alafu tushikwe?',
+        'When we eat fast, ndo tuombe, tulale 😂'
       ],
     },
     {
       lines: [
-        'You lean closer as <em>Babe</em>, softer still as <em>Bebe</em>,',
-        'turning small quiet hours into places I stay.',
+        'Then we make darkness, n jump in',
+        'Then we make them touch, n interlock',
+        'Then we make us turn, n face, n SSIK'
       ],
     },
     {
       lines: [
-        'Some songs ask for speakers; you just walk through the door',
-        'and teach the bassline what it was reaching for.',
+        'Sometimes we just, sleep, dream, mansions. ',
+        'Sometimes we just, wake, early, study.',
+        'Other times we can, wake, bread, black-current'
       ],
     },
     {
       lines: [
-        'So the brightest orbit wears the name <em>Happy</em>—',
-        'not for a season, just the way you move daily.',
+        'We will, [out in], [Hall5 mansion]',
+        'We will, make, it, in, FILE',
+        'We will, go, n, MARY'
       ],
     },
   ] satisfies PoemStanza[],
 
-  gameNotes: [
-    'Monday feels lighter around you.',
-    'Mish — effortless pull.',
-    'Babe, sunlight suits you.',
-    'Bebe, every beat lands softer.',
-    'Happy: my favorite word.',
-  ],
+gameNotes: [
+  'Mondays are actually good when you’re around.',
+  'Mish — I just like being near you.',
+  'Babe, you look really good in the sun.',
+  'Bebe, everything feels calmer with you.',
+  'Happy is my favorite name for you.',
+],
 };
 
 export function attachImageFallback(img: HTMLImageElement, nickname: string): void {

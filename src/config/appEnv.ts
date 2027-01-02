@@ -198,12 +198,12 @@ export const DEFAULT_APP_ENV: AppEnvConfig = {
     'No sneaking around it… come walk with Rick.',
   ],
 
-  ENDING_EYEBROW: 'The Final Chapter · MMXXVI',
+  ENDING_EYEBROW: 'The Final Chapter · MICK',
   ENDING_HEADLINE_LEAD: 'This is the end,',
   ENDING_HEADLINE_ACCENT: 'but not the end of our love.',
   ENDING_SUBTITLE:
-    'Every page, every song, and every quiet laugh is only the preface to everything waiting ahead of us.',
-  ENDING_BUTTON_TEXT: 'Light our sky',
+    'I made every page, every song, and every item not with skill and precision, but with LOVE; the preface to everything waiting ahead of us.',
+  ENDING_BUTTON_TEXT: 'MISH; CLICK AND SEE',
   ENDING_SHOW_TIMER: true,
   ANNIVERSARY_DATE_ISO: '2026-01-01T00:00:00',
   ENDING_TIMER_LABEL: 'Every second since our story lit up',

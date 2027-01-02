@@ -42,7 +42,7 @@ window.APP_ENV = {
    * Enable or disable the opening password gate.
    * Allowed: true (ask for password) | false (open directly on tap/click)
    */
-  PASSWORD_ENABLED: false,
+  PASSWORD_ENABLED: true,
 
   /**
    * Accepted password(s) — her second name!
@@ -60,7 +60,7 @@ window.APP_ENV = {
   PASSWORD_PROMPT: 'Enter your second name',
 
   /** Soft line displayed under her name above the seal. Allowed: any string. */
-  PASSWORD_SUBTITLE: 'A private world, encrypted with love',
+  PASSWORD_SUBTITLE: 'Protected by Rick',
 
   /** Button label to submit / unlock. Allowed: short string. */
   PASSWORD_BUTTON_TEXT: 'Unlock',
@@ -238,7 +238,7 @@ window.APP_ENV = {
   // 7. GRAND FINALE / ENDING SECTION (Appears right after the Poem)
   // --------------------------------------------------------------------------
   /** Quiet tracked label above the bold finale message. Allowed: any string. */
-  ENDING_EYEBROW: 'The Final Chapter · MMXXVI',
+  ENDING_EYEBROW: 'The Final Chapter · MICK',
 
   /** First half of the bold ending headline (crisp ivory). Allowed: any string. */
   ENDING_HEADLINE_LEAD: 'This is the end,',
@@ -248,10 +248,10 @@ window.APP_ENV = {
 
   /** Short emotional line beneath the bold headline. Allowed: any string. */
   ENDING_SUBTITLE:
-    'Every page, every song, and every quiet laugh is only the preface to everything waiting ahead of us.',
+    'I made every page, every song, and every item not with skill and precision, but with LOVE; the preface to everything waiting ahead of us.',
 
   /** Primary button that releases a choreographed shower of lanterns & constellation heart. */
-  ENDING_BUTTON_TEXT: 'Light our sky',
+  ENDING_BUTTON_TEXT: 'MISH; CLICK AND SEE',
 
   /**
    * Show the live elapsed counter beneath the sky canvas.
@@ -263,10 +263,10 @@ window.APP_ENV = {
    * Start date for the live "Time we've kept" counter.
    * Allowed: ISO 8601 date string (e.g. '2026-01-01T00:00:00' or '2025-05-14T18:30:00').
    */
-  ANNIVERSARY_DATE_ISO: '2026-01-01T00:00:00',
+  ANNIVERSARY_DATE_ISO: '2026-10-01T00:00:00',
 
   /** Caption above the live counter. Allowed: any string. */
-  ENDING_TIMER_LABEL: 'Every second since our story lit up',
+  ENDING_TIMER_LABEL: 'Every second since 26/10/01 when our story lit up',
 
   /**
    * Sweet floating notes released inside sky lanterns whenever she taps/clicks the ending sky.

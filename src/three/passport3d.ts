@@ -810,7 +810,7 @@ function createEndpaperTexture(maxAniso: number, isMobile: boolean): THREE.Canva
     ctx.lineWidth = 1.2 + (row % 3) * 0.6;
     ctx.beginPath();
     const baseY = row * (h / 24);
-    for (let x = 0; x <= w; x += 20) {
+    for (let x = 0; x <= w; x += 20) {''
       const y = baseY + Math.sin(x * 0.011 + row * 0.65) * 26 + Math.cos(x * 0.022 - row * 0.4) * 10;
       if (x === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
@@ -821,15 +821,16 @@ function createEndpaperTexture(maxAniso: number, isMobile: boolean): THREE.Canva
 
   drawGutterShadow(ctx, w, h, false);
 
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(228, 196, 128, 0.78)';
-  ctx.font = 'italic 400 72px "Instrument Serif", Georgia, serif';
-  ctx.fillText('M', w * 0.5, isMobile ? h * 0.5 : h * 0.45);
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillStyle = 'rgba(228, 196, 128, 0.78)';
 
-  if (!isMobile) {
-    drawCrimsonRose(ctx, w * 0.5, h * 0.61, 64, false);
-  }
+// Scale font size dynamically based on screen width
+const fontSize = isMobile ? Math.min(44, w * 0.11) : 72;
+ctx.font = `italic 400 ${fontSize}px "Instrument Serif", Georgia, serif`;
+
+// Passing (w * 0.9) as maxWidth prevents edge clipping on narrow screens
+ctx.fillText('Mishelle Bonareri', w * 0.5, isMobile ? h * 0.5 : h * 0.45, w * 0.9);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -856,7 +857,7 @@ function drawPortraitOpeningPage(
     h * 0.48,
     510,
     620,
-    {url: '', caption: 'always you', date: '', tiltDeg: -1.8, tapeTone: 'gold'},
+    {url: '', caption: 'Kangu', date: '', tiltDeg: -1.8, tapeTone: 'gold'},
     46,
   );
 }
@@ -875,12 +876,12 @@ function createNumeralBlushTexture(maxAniso: number): THREE.CanvasTexture {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#5c0e22';
-  ctx.font = '800 220px "Syne", "Space Grotesk", sans-serif';
-  ctx.fillText('365', w * 0.48, h * 0.47);
+  ctx.font = '750 220px "Syne", "Space Grotesk", sans-serif';
+  ctx.fillText('2027', w * 0.48, h * 0.47);
 
   ctx.fillStyle = '#3a2228';
   ctx.font = 'italic 400 38px "Newsreader", Georgia, serif';
-  ctx.fillText('days softer with you.', w * 0.48, h * 0.61);
+  ctx.fillText('A new chapter of love.😘', w * 0.48, h * 0.61);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -903,8 +904,8 @@ function createInkWhisperTexture(maxAniso: number): THREE.CanvasTexture {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#f5ebe1';
   ctx.font = 'italic 400 68px "Cormorant", "Instrument Serif", Georgia, serif';
-  ctx.fillText('peace looks', w * 0.52, h * 0.465);
-  ctx.fillText('like you.', w * 0.52, h * 0.545);
+  ctx.fillText('Its all', w * 0.52, h * 0.465);
+  ctx.fillText('about "US".', w * 0.52, h * 0.545);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -947,12 +948,12 @@ function createLoveLetterPageTexture(maxAniso: number, isMobile: boolean): THREE
   ctx.textBaseline = 'top';
   ctx.fillStyle = '#24181b';
   ctx.font = 'italic 500 42px "Cormorant", "Newsreader", Georgia, serif';
-  ctx.fillText('My love,', marginX, 188);
+  ctx.fillText('Kabebi aki usisome hii😹🙈🤭,,', marginX, 188);
 
   const paragraphs = [
-    ['Every quiet room feels softer', 'when you are in it.'],
-    ['Thank you for your laugh,', 'your patience, and the way', 'you turn ordinary evenings', 'into places I never want', 'to leave.'],
-    ['I wrote this small book so', 'you always have something', 'to hold when you wonder', 'how deeply you are loved.'],
+    ['Lakini love is so powerful', 'I"ve never loved this much.','But ntadoo? already nshaa fall in'],
+    ['mbona napenda haka katoto sana,', 'Sjai penda mtu hivi, neverrr!', 'Fk,, mbona najiongelesha', 'What if hakajui how much','I love her, n holding her arm'],
+    ['Kwanza first time I hugged her,', 'stawai sahao aki, damnnn acha tuh', 'Perfection: si kakiuno, si baby face','si kasauti, si tumachoo..', 'Wuehh! aki maputo, haka aliumba!!!.'],
   ];
 
   ctx.font = '400 32px "Newsreader", "Cormorant", Georgia, serif';
@@ -1095,7 +1096,7 @@ function drawSandSnapshotPage(
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(58, 38, 32, 0.62)';
   ctx.font = '500 18px "IBM Plex Mono", monospace';
-  ctx.fillText('NAIVASHA', w * 0.48, h * 0.84);
+  ctx.fillText('This smile ruins my plans.', w * 0.48, h * 0.84);
 }
 
 /** Spread 3 Right (Leaf 3 Front): Crisp cream cotton + staggered duo */
@@ -1121,7 +1122,7 @@ function drawDuoSnapshotsPage(
       h * 0.34,
       360,
       430,
-      {...p1, caption: 'late laughs', tiltDeg: -4.2, tapeTone: 'gold'},
+      {...p1, caption: 'CUTE😻🩷', tiltDeg: -4.2, tapeTone: 'gold'},
       34,
     );
   }
@@ -1133,7 +1134,7 @@ function drawDuoSnapshotsPage(
       h * 0.65,
       360,
       430,
-      {...p2, caption: 'my view', tiltDeg: 3.6, tapeTone: 'rose'},
+      {...p2, caption: 'Najua unataka kusmile.😂', tiltDeg: 3.6, tapeTone: 'rose'},
       34,
     );
   }
@@ -1157,9 +1158,9 @@ function createWinePosterTexture(maxAniso: number): THREE.CanvasTexture {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#f8ecd6';
   ctx.font = 'italic 400 94px "Instrument Serif", Georgia, serif';
-  ctx.fillText('Still my', 88, h * 0.41);
-  ctx.fillText('favorite', 88, h * 0.51);
-  ctx.fillText('person.', 88, h * 0.61);
+  ctx.fillText('I-1-2-B', 88, h * 0.41);
+  ctx.fillText('D-1', 88, h * 0.51);
+  ctx.fillText('4-U.', 88, h * 0.61);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1214,12 +1215,12 @@ function createFinalWhisperLeftTexture(maxAniso: number, isMobile: boolean): THR
   ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(246, 236, 224, 0.9)';
   ctx.font = 'italic 400 50px "Cormorant", "Newsreader", Georgia, serif';
-  ctx.fillText('Every page ends', w * 0.48, h * 0.43);
-  ctx.fillText('where you begin.', w * 0.48, h * 0.5);
+  ctx.fillText('Still driving me.', w * 0.48, h * 0.43);
+  ctx.fillText('wild, ngl', w * 0.48, h * 0.5);
 
   ctx.fillStyle = 'rgba(222, 188, 114, 0.86)';
   ctx.font = 'italic 500 38px "Cormorant", "Newsreader", Georgia, serif';
-  ctx.fillText('forever.', w * 0.48, h * 0.595);
+  ctx.fillText('Siniue..', w * 0.48, h * 0.595);
 
   if (!isMobile) {
     drawInkKnot(ctx, w * 0.48, h * 0.72, 74, false);
@@ -1677,7 +1678,7 @@ export function createPassport3D(
   const numeralBlushTex = createNumeralBlushTexture(maxAniso);
   const inkWhisperTex = createInkWhisperTexture(maxAniso);
   const loveLetterTex = createLoveLetterPageTexture(maxAniso, isMobile);
-  const video1FrameTex = createVideoFrameTexture('book-video-1.mp4', 'my favorite moments', maxAniso);
+  const video1FrameTex = createVideoFrameTexture('book-video-1.mp4', '📺A dedication to dearest Rick🎥', maxAniso);
 
   const [sandCanvas, sandCtx] = createCanvas(PAGE_TEX_W, PAGE_TEX_H);
   drawSandSnapshotPage(sandCtx, data.polaroids[0], null);
@@ -1692,7 +1693,7 @@ export function createPassport3D(
   duoTex.anisotropy = maxAniso;
 
   const rosePlateTex = createCrimsonRosePlateTexture(maxAniso, isMobile);
-  const video2FrameTex = createVideoFrameTexture('book-video-2.mp4', 'you & me', maxAniso);
+  const video2FrameTex = createVideoFrameTexture('book-video-2.mp4', '💌Your waist is lethal.⚠️🙈', maxAniso);
   const winePosterTex = createWinePosterTexture(maxAniso);
 
   const [parchCanvas, parchCtx] = createCanvas(PAGE_TEX_W, PAGE_TEX_H);

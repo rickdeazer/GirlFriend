@@ -203,7 +203,7 @@ export function createPoemSection(): PoemSectionController {
   const continueCue = document.createElement('a');
   continueCue.href = '#finale';
   continueCue.className = 'poem-continue-cue poem-reveal';
-  continueCue.innerHTML = `<span>Continue to the final chapter</span><span aria-hidden="true">&darr;</span>`;
+  continueCue.innerHTML = `<span>Final Chapter; Not of love</span><span aria-hidden="true">&darr;</span>`;
   continueCue.addEventListener('click', (e) => {
     e.preventDefault();
     document.getElementById('finale')?.scrollIntoView({behavior: 'smooth'});

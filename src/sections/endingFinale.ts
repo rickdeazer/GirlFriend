@@ -300,7 +300,7 @@ export function createEndingFinale(callbacks: {
         <div class="ending-footer-links">
           <button type="button" class="ending-text-btn" data-jump-book>Open the book again</button>
           <span class="ending-footer-dot" aria-hidden="true">·</span>
-          <button type="button" class="ending-text-btn" data-replay-top>Replay from the beginning &uarr;</button>
+          <button type="button" class="ending-text-btn" data-replay-top>AKI NKWENCHETE! 💕🙈 &uarr;</button>
         </div>
         <div class="ending-cuboid-stage" aria-label="In love with a counselling psychologist. Made with love by Rick. Visit Rick at rickdeazer.com.">
           <div class="ending-cuboid">
