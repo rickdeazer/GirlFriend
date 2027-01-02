@@ -248,7 +248,7 @@ window.APP_ENV = {
 
   /** Short emotional line beneath the bold headline. Allowed: any string. */
   ENDING_SUBTITLE:
-    'I made every page, every song, and every item not with skill and precision, but with LOVE; the preface to everything waiting ahead of us.',
+    'I made every page, every song, and every item with skill, precision and Love; the preface to everything waiting ahead of us.',
 
   /** Primary button that releases a choreographed shower of lanterns & constellation heart. */
   ENDING_BUTTON_TEXT: 'MISH; CLICK AND SEE',
@@ -266,7 +266,7 @@ window.APP_ENV = {
   ANNIVERSARY_DATE_ISO: '2026-10-01T00:00:00',
 
   /** Caption above the live counter. Allowed: any string. */
-  ENDING_TIMER_LABEL: 'Every second since 26/10/01 when our story lit up',
+  ENDING_TIMER_LABEL: 'We"ve dated since 26/10/01 for:',
 
   /**
    * Sweet floating notes released inside sky lanterns whenever she taps/clicks the ending sky.
@@ -286,19 +286,19 @@ window.APP_ENV = {
   ],
 
   /** Title printed above the wax-sealed closing promise envelope. Allowed: any string. */
-  ENDING_SEAL_TITLE: 'One last note, sealed for you',
+  ENDING_SEAL_TITLE: 'MY lAST MESSAGE',
 
   /** Salutation inside the opened final keepsake letter. Allowed: any string. */
   ENDING_FINAL_LETTER_SALUTATION: 'My Dearest Mishelle,',
 
   /** Body paragraphs inside the opened final keepsake letter. Allowed: array of strings. */
   ENDING_FINAL_LETTER_BODY: [
-    'When the cube closed and the last page rested quiet, I did not want the story to just fade to black. Because what we have does not stop where a screen runs out of scroll.',
-    'Thank you for being my calm on loud days, my favorite voice at midnight, and the kind of warmth that makes ordinary life feel worth remembering. If you ever forget how deeply you are cherished, come back here, tap the sky, and watch how brightly you light everything up.',
+    'So many things happened in 2026, that I"d rather not mention. I hereby acknowledge the bad I might have done, the moments I might have angered you, and few times I failed to deliver my promises.',
+    'I want more happy days together, I want us even more closer, we prepare more meals together, n unipashie maji ya ndimu n tupike puncakes, n also do all crazy things together my love. Here"s to more success in our relationship my love. Najua you also did me some wrongs and I want you to know that nshaa kusamehea pia coz I know it will never happen again.','A promise of true love.',
   ],
 
-  /** Sign-off at the bottom of the final keepsake letter. Allowed: any string. */
-  ENDING_FINAL_LETTER_SIGN: 'Forever & always yours, Patrick (RickDeazer)',
+  /** Sign-off at the bottom of the fFinal keepsake letter. Allowed: any string. */
+  ENDING_FINAL_LETTER_SIGN: 'Love you so so much.    RickDeazer',
 
   /** Legacy plain footer text (currently superseded by the rotating 3D cuboid footer). */
   ENDING_FOOTER_LINE: 'Crafted for Mishelle Bonareri · With all my love, RickDeazer',

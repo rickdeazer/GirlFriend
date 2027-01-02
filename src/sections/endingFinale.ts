@@ -133,7 +133,7 @@ export function createEndingFinale(callbacks: {
           <button type="button" class="ending-sky-btn" data-light-sky-btn>
             <span>${escapeHtml(env.ENDING_BUTTON_TEXT)}</span>
           </button>
-          <span class="ending-tap-cue">Tap anywhere in the sky to release a note</span>
+          <span class="ending-tap-cue">Tap anywhere to release a note</span>
         </div>
       </div>
 
@@ -177,7 +177,7 @@ export function createEndingFinale(callbacks: {
           <span class="ending-envelope-seal">
             <canvas class="ending-seal-canvas" data-envelope-seal width="96" height="96" aria-hidden="true"></canvas>
           </span>
-          <span class="ending-envelope-caption">Break the seal to read</span>
+          <span class="ending-envelope-caption">Open and Read</span>
         </button>
 
         <article class="ending-letter-card" data-letter-card hidden aria-live="polite">
@@ -291,16 +291,15 @@ export function createEndingFinale(callbacks: {
           </div>
         </div>
 
-        <p class="ending-heart3d-caption" data-heart3d-caption>Click my heart to continue</p>
-        <span class="ending-heart3d-hint" data-heart3d-hint>Drag to turn · Tap the heart</span>
+        <p class="ending-heart3d-caption" data-heart3d-caption>Touch this heart</p>
+        <span class="ending-heart3d-hint" data-heart3d-hint>Drag to turn</span>
       </div>
 
       <!-- Quiet Editorial Footer Navigation -->
       <footer class="ending-footer">
         <div class="ending-footer-links">
-          <button type="button" class="ending-text-btn" data-jump-book>Open the book again</button>
-          <span class="ending-footer-dot" aria-hidden="true">·</span>
-          <button type="button" class="ending-text-btn" data-replay-top>AKI NKWENCHETE! 💕🙈 &uarr;</button>
+          <button type="button" class="ending-text-btn" data-jump-book></button>OPEN LOVE DIARY<span class="ending-footer-dot" aria-hidden="true">·</span>
+          <button type="button" class="ending-text-btn" data-replay-top>NKWENCHETE! 💕🙈 &uarr;</button>
         </div>
         <div class="ending-cuboid-stage" aria-label="In love with a counselling psychologist. Made with love by Rick. Visit Rick at rickdeazer.com.">
           <div class="ending-cuboid">
@@ -414,10 +413,10 @@ export function createEndingFinale(callbacks: {
 
       if (heartCaption) {
         if (idx === 0) {
-          heartCaption.textContent = 'Click again… (2 of 3)';
+          heartCaption.textContent = 'Click again…';
           heartCaption.classList.add('is-unlocked');
         } else if (idx === 1) {
-          heartCaption.textContent = 'One last click… (3 of 3)';
+          heartCaption.textContent = 'One last click…';
           heartCaption.classList.add('is-unlocked');
         } else {
           heartCaption.textContent = 'My heart, always yours';
@@ -427,8 +426,8 @@ export function createEndingFinale(callbacks: {
       if (heartHint) {
         heartHint.textContent =
           idx < 2
-            ? 'Wait for the arrow to pass, or tap to queue next'
-            : 'Tap anytime to replay the three arrows';
+            ? ''
+            : '';
       }
     },
     onReset: () => {
@@ -444,11 +443,11 @@ export function createEndingFinale(callbacks: {
         heartArrow.classList.remove('is-flying');
       }
       if (heartCaption) {
-        heartCaption.textContent = 'Click my heart to continue';
+        heartCaption.textContent = 'A Precious Love..🤍';
         heartCaption.classList.remove('is-unlocked');
       }
       if (heartHint) {
-        heartHint.textContent = 'Drag to turn · Tap the heart';
+        heartHint.textContent = 'Drag to turn';
       }
     },
   });
