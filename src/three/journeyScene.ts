@@ -257,16 +257,26 @@ function loadCleanPhotoTexture(
   targetW: number,
   targetH: number,
   onReady: (tex: THREE.CanvasTexture) => void,
+  onError?: () => void,
 ): void {
   const img = new Image();
-  img.crossOrigin = 'anonymous';
+  const isCrossOriginHttp =
+    /^https?:\/\//i.test(photo.url) &&
+    typeof window !== 'undefined' &&
+    !photo.url.startsWith(window.location.origin);
+  if (isCrossOriginHttp) {
+    img.crossOrigin = 'anonymous';
+  }
   img.referrerPolicy = 'no-referrer';
   img.onload = () => {
     const canvas = document.createElement('canvas');
     canvas.width = targetW;
     canvas.height = targetH;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) {
+      onError?.();
+      return;
+    }
 
     const scale = Math.max(targetW / img.naturalWidth, targetH / img.naturalHeight);
     const dw = img.naturalWidth * scale;
@@ -275,12 +285,18 @@ function loadCleanPhotoTexture(
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = false;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.anisotropy = maxAniso;
     tex.needsUpdate = true;
     onReady(tex);
   };
   img.onerror = () => {
     console.error(`Failed to load journey photo "${photo.id}" from ${photo.url}`);
+    onError?.();
   };
   img.src = photo.url;
 }
@@ -314,7 +330,7 @@ export function createJourneyWorld(
   });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
-  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(
     mountEl.clientWidth || window.innerWidth,
     mountEl.clientHeight || window.innerHeight,
@@ -326,7 +342,7 @@ export function createJourneyWorld(
     isLost = lost;
   });
 
-  const maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const scene = new THREE.Scene();
   const fogColor = new THREE.Color().copy(STUDIO_FOG_COLOR);
   scene.background = fogColor;
@@ -788,11 +804,391 @@ export function createJourneyWorld(
     uLight3: {value: 0.79},
   };
   const pipeShellGeo = new THREE.TubeGeometry(tunnelCurve, 180, 3.22, 30, false);
+
+  // -------------------------------------------------------------------------
+  // HEAVY OPAQUE ARCHITECTURAL CATHEDRAL VAULT EXIT DOORS (at exact tunnel mouth z=-128)
+  // Zero transparency, zero gaps, full depth occlusion until they physically swing open!
+  // -------------------------------------------------------------------------
+  const createVaultDoorMaps = (isRight: boolean) => {
+    const w = 512;
+    const h = 1024;
+    const colC = document.createElement('canvas');
+    colC.width = w;
+    colC.height = h;
+    const cCtx = colC.getContext('2d')!;
+
+    const bmpC = document.createElement('canvas');
+    bmpC.width = w;
+    bmpC.height = h;
+    const bCtx = bmpC.getContext('2d')!;
+
+    // Deep hand-rubbed ebony walnut base
+    const baseG = cCtx.createLinearGradient(0, 0, w, 0);
+    baseG.addColorStop(0, '#140e0e');
+    baseG.addColorStop(0.5, '#261816');
+    baseG.addColorStop(1, '#120b0b');
+    cCtx.fillStyle = baseG;
+    cCtx.fillRect(0, 0, w, h);
+
+    bCtx.fillStyle = '#808080';
+    bCtx.fillRect(0, 0, w, h);
+
+    // Rich vertical timber planks & fine wood grain
+    for (let i = 0; i < 6; i++) {
+      const px = (i / 6) * w;
+      const pw = w / 6;
+      const tone = i % 2 === 0 ? 'rgba(255, 224, 196, 0.035)' : 'rgba(0, 0, 0, 0.16)';
+      cCtx.fillStyle = tone;
+      cCtx.fillRect(px, 0, pw, h);
+      cCtx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+      cCtx.fillRect(px, 0, 3, h);
+      bCtx.fillStyle = '#202020';
+      bCtx.fillRect(px, 0, 4, h);
+      for (let g = 0; g < 18; g++) {
+        const gx = px + 6 + (g / 18) * (pw - 10);
+        cCtx.strokeStyle = g % 3 === 0 ? 'rgba(84, 52, 36, 0.24)' : 'rgba(10, 6, 6, 0.22)';
+        cCtx.lineWidth = 1.5;
+        cCtx.beginPath();
+        cCtx.moveTo(gx, 0);
+        cCtx.bezierCurveTo(
+          gx + Math.sin(g * 1.9 + i) * 7,
+          h * 0.35,
+          gx - Math.cos(g * 1.3 + i) * 7,
+          h * 0.68,
+          gx,
+          h,
+        );
+        cCtx.stroke();
+      }
+    }
+
+    // Recessed molded coffer panels (top & bottom)
+    const drawCoffer = (rx: number, ry: number, rw: number, rh: number) => {
+      cCtx.strokeStyle = '#090606';
+      cCtx.lineWidth = 14;
+      cCtx.strokeRect(rx, ry, rw, rh);
+      cCtx.strokeStyle = '#b98f46';
+      cCtx.lineWidth = 4;
+      cCtx.strokeRect(rx + 12, ry + 12, rw - 24, rh - 24);
+      cCtx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      cCtx.fillRect(rx + 18, ry + 18, rw - 36, rh - 36);
+      cCtx.strokeStyle = 'rgba(232, 198, 122, 0.38)';
+      cCtx.lineWidth = 2;
+      cCtx.strokeRect(rx + 36, ry + 36, rw - 72, rh - 72);
+
+      bCtx.strokeStyle = '#383838';
+      bCtx.lineWidth = 18;
+      bCtx.strokeRect(rx, ry, rw, rh);
+      bCtx.fillStyle = '#5a5a5a';
+      bCtx.fillRect(rx + 16, ry + 16, rw - 32, rh - 32);
+      bCtx.fillStyle = '#9a9a9a';
+      bCtx.fillRect(rx + 34, ry + 34, rw - 68, rh - 68);
+    };
+    drawCoffer(54, 150, w - 108, 300);
+    drawCoffer(54, 540, w - 108, 360);
+
+    // Horizontal cast-bronze strapping bars with gleaming dome rivets
+    const strapYs = [120, 488, 930];
+    for (const sy of strapYs) {
+      const sg = cCtx.createLinearGradient(0, sy, 0, sy + 36);
+      sg.addColorStop(0, '#4c381a');
+      sg.addColorStop(0.45, '#b68c44');
+      sg.addColorStop(1, '#30220f');
+      cCtx.fillStyle = sg;
+      cCtx.fillRect(0, sy, w, 34);
+      cCtx.fillStyle = 'rgba(0,0,0,0.45)';
+      cCtx.fillRect(0, sy + 34, w, 6);
+
+      bCtx.fillStyle = '#d4d4d4';
+      bCtx.fillRect(0, sy, w, 34);
+
+      for (let r = 0; r < 7; r++) {
+        const rx = 38 + r * 72;
+        const ry = sy + 17;
+        const rg = cCtx.createRadialGradient(rx - 2, ry - 2, 1, rx, ry, 8);
+        rg.addColorStop(0, '#f5d996');
+        rg.addColorStop(0.65, '#8c6629');
+        rg.addColorStop(1, '#2a1c0a');
+        cCtx.fillStyle = rg;
+        cCtx.beginPath();
+        cCtx.arc(rx, ry, 7.5, 0, Math.PI * 2);
+        cCtx.fill();
+
+        bCtx.fillStyle = '#ffffff';
+        bCtx.beginPath();
+        bCtx.arc(rx, ry, 7.5, 0, Math.PI * 2);
+        bCtx.fill();
+      }
+    }
+
+    // Thick antique-bronze perimeter edge molding
+    cCtx.strokeStyle = '#9e7736';
+    cCtx.lineWidth = 18;
+    cCtx.strokeRect(9, 9, w - 18, h - 18);
+
+    // Centered ornate half-medallion seal (aligns straight across the center seam when closed!)
+    const medX = isRight ? 0 : w;
+    const medY = 505;
+    cCtx.save();
+    cCtx.beginPath();
+    cCtx.arc(medX, medY, 118, 0, Math.PI * 2);
+    const mg = cCtx.createRadialGradient(medX, medY, 14, medX, medY, 118);
+    mg.addColorStop(0, '#f0ce82');
+    mg.addColorStop(0.55, '#a2742f');
+    mg.addColorStop(1, '#3b260c');
+    cCtx.fillStyle = mg;
+    cCtx.fill();
+    cCtx.lineWidth = 6;
+    cCtx.strokeStyle = '#251707';
+    cCtx.stroke();
+
+    // Inner compass rays carved onto the bronze seal
+    cCtx.strokeStyle = '#3b240b';
+    cCtx.lineWidth = 4;
+    for (let a = 0; a < 16; a++) {
+      const ang = (a / 16) * Math.PI * 2;
+      cCtx.beginPath();
+      cCtx.moveTo(medX + Math.cos(ang) * 34, medY + Math.sin(ang) * 34);
+      cCtx.lineTo(medX + Math.cos(ang) * 102, medY + Math.sin(ang) * 102);
+      cCtx.stroke();
+    }
+    cCtx.restore();
+
+    bCtx.fillStyle = '#ececec';
+    bCtx.beginPath();
+    bCtx.arc(medX, medY, 118, 0, Math.PI * 2);
+    bCtx.fill();
+
+    const map = new THREE.CanvasTexture(colC);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = maxAniso;
+    const bumpMap = new THREE.CanvasTexture(bmpC);
+    bumpMap.anisotropy = maxAniso;
+    return {map, bumpMap};
+  };
+
+  const endPos = tunnelCurve.getPointAt(1);
+  const endTan = tunnelCurve.getTangentAt(1);
+  const exitDoorGroup = new THREE.Group();
+  exitDoorGroup.position.copy(endPos);
+  exitDoorGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), endTan);
+  tunnelGroup.add(exitDoorGroup);
+
+  // Solid arched stone vault bulkhead — outer radius 4.8 completely swallows the 3.22 tunnel walls
+  const archW = 1.92; // half width -> 3.84m wide doorway
+  const archSpringY = 0.55;
+  const archBotY = -2.25;
+  const bulkheadShape = new THREE.Shape();
+  bulkheadShape.absarc(0, 0, 4.9, 0, Math.PI * 2, false);
+  const archHole = new THREE.Path();
+  archHole.moveTo(-archW, archBotY);
+  archHole.lineTo(archW, archBotY);
+  archHole.lineTo(archW, archSpringY);
+  archHole.absarc(0, archSpringY, archW, 0, Math.PI, false);
+  archHole.lineTo(-archW, archBotY);
+  bulkheadShape.holes.push(archHole);
+
+  const exitBulkheadGeo = new THREE.ExtrudeGeometry(bulkheadShape, {
+    depth: 0.9,
+    bevelEnabled: true,
+    bevelThickness: 0.08,
+    bevelSize: 0.08,
+    bevelSegments: 2,
+    curveSegments: 32,
+  });
+  exitBulkheadGeo.translate(0, 0, -0.45);
+  const exitBulkheadMat = new THREE.MeshStandardMaterial({
+    color: 0x16151c,
+    roughness: 0.88,
+    metalness: 0.14,
+    envMap: studioEnv,
+    envMapIntensity: 0.55,
+    transparent: false,
+    depthWrite: true,
+  });
+  const exitBulkheadMesh = new THREE.Mesh(exitBulkheadGeo, exitBulkheadMat);
+  exitDoorGroup.add(exitBulkheadMesh);
+
+  // Raised antique-bronze & carved stone archivolt ring framing the cathedral doorway
+  const archivoltShape = new THREE.Shape();
+  archivoltShape.moveTo(-(archW + 0.28), archBotY - 0.1);
+  archivoltShape.lineTo(archW + 0.28, archBotY - 0.1);
+  archivoltShape.lineTo(archW + 0.28, archSpringY);
+  archivoltShape.absarc(0, archSpringY, archW + 0.28, 0, Math.PI, false);
+  archivoltShape.closePath();
+  const archivoltHole = new THREE.Path();
+  archivoltHole.moveTo(-archW, archBotY - 0.1);
+  archivoltHole.lineTo(archW, archBotY - 0.1);
+  archivoltHole.lineTo(archW, archSpringY);
+  archivoltHole.absarc(0, archSpringY, archW, 0, Math.PI, false);
+  archivoltHole.closePath();
+  archivoltShape.holes.push(archivoltHole);
+
+  const exitArchivoltGeo = new THREE.ExtrudeGeometry(archivoltShape, {
+    depth: 0.52,
+    bevelEnabled: true,
+    bevelThickness: 0.05,
+    bevelSize: 0.05,
+    bevelSegments: 2,
+    curveSegments: 32,
+  });
+  exitArchivoltGeo.translate(0, 0, -0.14);
+  const exitBrassMat = new THREE.MeshStandardMaterial({
+    color: 0xcfa452,
+    roughness: 0.3,
+    metalness: 0.88,
+    emissive: 0x2b1c06,
+    emissiveIntensity: 0.28,
+    envMap: studioEnv,
+    envMapIntensity: 1.4,
+    transparent: false,
+    depthWrite: true,
+  });
+  const exitArchivoltMesh = new THREE.Mesh(exitArchivoltGeo, exitBrassMat);
+  exitDoorGroup.add(exitArchivoltMesh);
+
+  // Heavy bronze keystone crowning the top of the arch + flanking stone pilasters + threshold sill
+  const exitKeystoneGeo = new THREE.BoxGeometry(0.42, 0.52, 0.64);
+  const exitKeystone = new THREE.Mesh(exitKeystoneGeo, exitBrassMat);
+  exitKeystone.position.set(0, archSpringY + archW + 0.12, 0.08);
+  exitDoorGroup.add(exitKeystone);
+
+  const exitSillGeo = new THREE.BoxGeometry(archW * 2 + 0.72, 0.26, 1.05);
+  const exitSill = new THREE.Mesh(exitSillGeo, exitBrassMat);
+  exitSill.position.set(0, archBotY - 0.08, 0.06);
+  exitDoorGroup.add(exitSill);
+
+  const exitDoorLTextures = createVaultDoorMaps(false);
+  const exitDoorRTextures = createVaultDoorMaps(true);
+
+  const makeLeafShape = (isRight: boolean) => {
+    const s = new THREE.Shape();
+    const h = archSpringY - archBotY;
+    if (!isRight) {
+      // Hinged at local (0, 0) = (-archW, archBotY); extends +X to center archW
+      s.moveTo(0, 0);
+      s.lineTo(archW + 0.015, 0);
+      s.lineTo(archW + 0.015, h + archW);
+      s.absarc(archW, h, archW, Math.PI * 0.5, Math.PI, false);
+      s.closePath();
+    } else {
+      // Hinged at local (0, 0) = (+archW, archBotY); extends -X to center -archW
+      s.moveTo(0, 0);
+      s.lineTo(-(archW + 0.015), 0);
+      s.lineTo(-(archW + 0.015), h + archW);
+      s.absarc(-archW, h, archW, Math.PI * 0.5, 0, true);
+      s.closePath();
+    }
+    return s;
+  };
+
+  const normalizeDoorUvs = (geo: THREE.ExtrudeGeometry, isRight: boolean) => {
+    const pos = geo.attributes.position as THREE.BufferAttribute;
+    const uv = geo.attributes.uv as THREE.BufferAttribute;
+    const totalH = archSpringY + archW - archBotY;
+    for (let i = 0; i < pos.count; i++) {
+      const px = pos.getX(i);
+      const py = pos.getY(i);
+      const u = isRight ? (px + archW) / archW : px / archW;
+      const v = py / totalH;
+      uv.setXY(i, u, v);
+    }
+    uv.needsUpdate = true;
+  };
+
+  const exitLeafGeoL = new THREE.ExtrudeGeometry(makeLeafShape(false), {
+    depth: 0.28,
+    bevelEnabled: true,
+    bevelThickness: 0.02,
+    bevelSize: 0.015,
+    bevelSegments: 2,
+    curveSegments: 28,
+  });
+  exitLeafGeoL.translate(0, 0, -0.14);
+  normalizeDoorUvs(exitLeafGeoL, false);
+
+  const exitLeafGeoR = new THREE.ExtrudeGeometry(makeLeafShape(true), {
+    depth: 0.28,
+    bevelEnabled: true,
+    bevelThickness: 0.02,
+    bevelSize: 0.015,
+    bevelSegments: 2,
+    curveSegments: 28,
+  });
+  exitLeafGeoR.translate(0, 0, -0.14);
+  normalizeDoorUvs(exitLeafGeoR, true);
+
+  const exitDoorMatL = new THREE.MeshStandardMaterial({
+    map: exitDoorLTextures.map,
+    bumpMap: exitDoorLTextures.bumpMap,
+    bumpScale: 0.055,
+    roughness: 0.52,
+    metalness: 0.26,
+    envMap: studioEnv,
+    envMapIntensity: 0.95,
+    transparent: false,
+    depthWrite: true,
+  });
+  const exitDoorMatR = new THREE.MeshStandardMaterial({
+    map: exitDoorRTextures.map,
+    bumpMap: exitDoorRTextures.bumpMap,
+    bumpScale: 0.055,
+    roughness: 0.52,
+    metalness: 0.26,
+    envMap: studioEnv,
+    envMapIntensity: 0.95,
+    transparent: false,
+    depthWrite: true,
+  });
+
+  const exitHandleGeo = new THREE.TorusGeometry(0.16, 0.028, 10, 24);
+  const exitEscutcheonGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.06, 16);
+  exitEscutcheonGeo.rotateX(Math.PI * 0.5);
+  const exitHingeGeo = new THREE.CylinderGeometry(0.065, 0.065, 0.42, 12);
+  const exitAstragalGeo = new THREE.BoxGeometry(0.1, archSpringY + archW - archBotY - 0.06, 0.06);
+
+  const exitDoorPivotL = new THREE.Group();
+  exitDoorPivotL.position.set(-archW, archBotY, 0);
+  const exitLeafL = new THREE.Mesh(exitLeafGeoL, exitDoorMatL);
+  const exitEscL = new THREE.Mesh(exitEscutcheonGeo, exitBrassMat);
+  exitEscL.position.set(archW - 0.28, 2.05, 0.17);
+  const exitRingL = new THREE.Mesh(exitHandleGeo, exitBrassMat);
+  exitRingL.position.set(archW - 0.28, 1.9, 0.21);
+  const exitHingeL1 = new THREE.Mesh(exitHingeGeo, exitBrassMat);
+  exitHingeL1.position.set(0.02, 0.72, 0.18);
+  const exitHingeL2 = new THREE.Mesh(exitHingeGeo, exitBrassMat);
+  exitHingeL2.position.set(0.02, 2.52, 0.18);
+  exitDoorPivotL.add(exitLeafL, exitEscL, exitRingL, exitHingeL1, exitHingeL2);
+  exitDoorGroup.add(exitDoorPivotL);
+
+  const exitDoorPivotR = new THREE.Group();
+  exitDoorPivotR.position.set(archW, archBotY, 0);
+  const exitLeafR = new THREE.Mesh(exitLeafGeoR, exitDoorMatR);
+  const exitEscR = new THREE.Mesh(exitEscutcheonGeo, exitBrassMat);
+  exitEscR.position.set(-(archW - 0.28), 2.05, 0.17);
+  const exitRingR = new THREE.Mesh(exitHandleGeo, exitBrassMat);
+  exitRingR.position.set(-(archW - 0.28), 1.9, 0.21);
+  const exitHingeR1 = new THREE.Mesh(exitHingeGeo, exitBrassMat);
+  exitHingeR1.position.set(-0.02, 0.72, 0.18);
+  const exitHingeR2 = new THREE.Mesh(exitHingeGeo, exitBrassMat);
+  exitHingeR2.position.set(-0.02, 2.52, 0.18);
+  // Solid overlapping bronze astragal bar sealing the vertical center seam with ZERO light leak!
+  const exitAstragal = new THREE.Mesh(exitAstragalGeo, exitBrassMat);
+  exitAstragal.position.set(-archW, (archSpringY + archW - archBotY) * 0.5, 0.17);
+  exitDoorPivotR.add(exitLeafR, exitEscR, exitRingR, exitHingeR1, exitHingeR2, exitAstragal);
+  exitDoorGroup.add(exitDoorPivotR);
+
+  // Warm architectural sconce light directly illuminating the carved walnut & bronze exit doors
+  const exitDoorLight = new THREE.PointLight(0xffcf94, 22, 18, 1.35);
+  exitDoorLight.position.set(0, 1.15, 3.6);
+  exitDoorGroup.add(exitDoorLight);
+
+  // 100% OPAQUE architectural tunnel walls — zero see-through sides, writes cleanly to depth buffer!
   const pipeShellMat = new THREE.ShaderMaterial({
     uniforms: pipeShellUniforms,
     side: THREE.BackSide,
-    transparent: true,
-    depthWrite: false,
+    transparent: false,
+    depthWrite: true,
     vertexShader: `
       varying vec2 vUv;
       varying vec3 vNormal;
@@ -839,43 +1235,43 @@ export function createJourneyWorld(
         // Structural arch shadow ribs framing every bay
         float archRib = smoothstep(0.06, 0.0, abs(fract(u * 18.0) - 0.5));
 
-        // Base dark matte charcoal-slate wall (calm, deep, easy on the eyes)
-        vec3 darkWall = vec3(0.032, 0.036, 0.052) + grain;
-        darkWall *= 1.0 - mortar * 0.28;
-        darkWall += vec3(0.012, 0.014, 0.022) * archRib;
+        // Base solid dark matte charcoal-slate wall (zero transparency!)
+        vec3 darkWall = vec3(0.034, 0.038, 0.056) + grain;
+        darkWall *= 1.0 - mortar * 0.30;
+        darkWall += vec3(0.015, 0.017, 0.026) * archRib;
 
         // True floor/ceiling orientation aligned directly with hanging bulbs
         float floorMask = smoothstep(-0.12, -0.85, vVert);
         float ceilMask = smoothstep(0.08, 0.88, vVert);
 
-        // Warm Edison bulb light pools illuminating the real walls as you walk out of darkness
+        // Warm Edison bulb light pools illuminating the real masonry walls
         float d1 = abs(u - uLight1);
         float d2 = abs(u - uLight2);
         float d3 = abs(u - uLight3);
+        float dExit = abs(u - 0.96);
         float pulse = 0.94 + 0.06 * sin(uTime * 1.15) + uBeat * 0.04;
         float pool1 = exp(-d1 * d1 * 130.0) * 0.95;
         float pool2 = exp(-d2 * d2 * 105.0) * 1.15;
         float pool3 = exp(-d3 * d3 * 120.0) * 0.92;
-        float lightPool = clamp((pool1 + pool2 + pool3) * pulse, 0.0, 1.35);
+        float poolExit = exp(-dExit * dExit * 95.0) * 0.72;
+        float lightPool = clamp((pool1 + pool2 + pool3 + poolExit) * pulse, 0.0, 1.4);
 
         // Warm ceiling bounce directly above each hanging bulb + gentle floor pool
         float bulbWrap = 0.55 + 0.35 * ceilMask + 0.28 * floorMask;
-        vec3 warmStone = vec3(0.56, 0.38, 0.20) * (1.0 - mortar * 0.32 + grain * 2.0);
+        vec3 warmStone = vec3(0.56, 0.38, 0.20) * (1.0 - mortar * 0.34 + grain * 2.0);
         vec3 warmHighlight = vec3(0.95, 0.76, 0.44);
 
         vec3 col = darkWall;
-        col += warmStone * lightPool * bulbWrap * 0.78;
+        col += warmStone * lightPool * bulbWrap * 0.8;
         col += warmHighlight * pow(lightPool, 2.2) * (0.14 + 0.24 * ceilMask);
-        col += vec3(0.07, 0.05, 0.03) * archRib * lightPool;
+        col += vec3(0.08, 0.055, 0.032) * archRib * lightPool;
 
-        // Very soft quiet visibility inside the dark first stretch so walls always feel tangible
+        // Subtle solid visibility inside the dark first stretch so walls always feel heavy & real
         float subtleDarkWall = smoothstep(0.0, 0.32, u) * 0.028;
         col += vec3(0.09, 0.11, 0.18) * (0.28 + 0.45 * floorMask) * (1.0 - smoothstep(0.32, 0.52, u)) * (0.4 + subtleDarkWall * 12.0);
 
-        // Silky entrance from cube & exit dissolve straight into the velvet obsidian book sanctuary
-        float endFade = smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.84, 1.0, u));
-        float alpha = endFade * uOpacity;
-        gl_FragColor = vec4(col, alpha);
+        // Fully opaque masonry wall right up to the arched exit doors — zero bleed-through!
+        gl_FragColor = vec4(col, 1.0);
       }
     `,
   });
@@ -1332,8 +1728,9 @@ export function createJourneyWorld(
     uBass: {value: 0},
     uMid: {value: 0},
     uBeat: {value: 0},
+    uOpacity: {value: 1},
   };
-  const oceanGeo = new THREE.PlaneGeometry(120, 120, 96, 96);
+  const oceanGeo = new THREE.PlaneGeometry(130, 130, 128, 128);
   oceanGeo.rotateX(-Math.PI * 0.5);
   const oceanMat = new THREE.ShaderMaterial({
     uniforms: oceanUniforms,
@@ -1344,49 +1741,98 @@ export function createJourneyWorld(
       uniform float uBass;
       uniform float uMid;
       uniform float uBeat;
-      varying vec2 vUv;
+      varying vec2 vWorldXZ;
       varying float vElev;
       varying float vDist;
+      varying vec3 vWorldPos;
+
+      float oceanSwell(vec2 p, float t) {
+        float w = 0.0;
+        w += sin(dot(p, vec2(0.18, 0.34)) + t * 0.85) * (0.42 + uBass * 0.18);
+        w += sin(dot(p, vec2(-0.29, 0.22)) + t * 0.68 + 1.4) * (0.28 + uMid * 0.12);
+        w += sin(dot(p, vec2(0.42, -0.15)) - t * 0.96 + 2.7) * 0.16;
+        w += sin(dot(p, vec2(-0.11, 0.62)) + t * 1.24 + 0.6) * 0.09;
+        return w;
+      }
 
       void main() {
-        vUv = uv;
         vec3 p = position;
-        float dist = length(p.xz);
-        vDist = dist;
-
-        float radialWave = sin(dist * 0.42 - uTime * 2.2) * (0.65 + uBass * 1.45 + uBeat * 0.65);
-        float crossWave = cos(p.x * 0.28 + uTime * 1.3) * sin(p.z * 0.26 - uTime * 1.1) * (0.55 + uMid * 1.1);
-        float fineRipple = sin(p.x * 0.85 - p.z * 0.72 + uTime * 3.1) * 0.18;
-
-        p.y += radialWave + crossWave + fineRipple;
-        vElev = radialWave + crossWave + fineRipple;
-
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        float h = oceanSwell(p.xz, uTime);
+        p.y += h;
+        vWorldXZ = p.xz;
+        vElev = h;
+        vDist = length(p.xz);
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
       }
     `,
     fragmentShader: `
+      uniform float uTime;
       uniform float uBass;
+      uniform float uMid;
       uniform float uBeat;
-      varying vec2 vUv;
+      uniform float uOpacity;
+      varying vec2 vWorldXZ;
       varying float vElev;
       varying float vDist;
+      varying vec3 vWorldPos;
+
+      float oceanHeight(vec2 p, float t) {
+        float w = 0.0;
+        w += sin(dot(p, vec2(0.18, 0.34)) + t * 0.85) * (0.42 + uBass * 0.18);
+        w += sin(dot(p, vec2(-0.29, 0.22)) + t * 0.68 + 1.4) * (0.28 + uMid * 0.12);
+        w += sin(dot(p, vec2(0.42, -0.15)) - t * 0.96 + 2.7) * 0.16;
+        w += sin(dot(p, vec2(-0.11, 0.62)) + t * 1.24 + 0.6) * 0.09;
+        // Crisp layered organic cross-ripples catching specular light
+        w += sin(dot(p, vec2(0.72, 0.56)) - t * 1.65 + sin(p.y * 0.28) * 1.6) * 0.058;
+        w += cos(dot(p, vec2(-0.58, 0.88)) + t * 1.42 + cos(p.x * 0.25) * 1.4) * 0.044;
+        return w;
+      }
 
       void main() {
-        float crest = clamp(vElev * 0.35 + 0.5, 0.0, 1.0);
-        vec3 deepCol = vec3(0.022, 0.05, 0.15);
-        vec3 sapphCol = vec3(0.14, 0.42, 0.96);
-        vec3 roseCol = vec3(0.92, 0.22, 0.48);
+        // Rich, dimensional finite-difference normal so crests, troughs & concentric rings pop vividly
+        float eps = 0.14;
+        float hC = oceanHeight(vWorldXZ, uTime);
+        float hX = oceanHeight(vWorldXZ + vec2(eps, 0.0), uTime);
+        float hZ = oceanHeight(vWorldXZ + vec2(0.0, eps), uTime);
+        vec3 N = normalize(vec3((hC - hX) * 1.65, eps * 0.72, (hC - hZ) * 1.65));
 
-        vec3 baseCol = mix(deepCol, sapphCol, smoothstep(0.25, 0.78, crest));
-        baseCol = mix(baseCol, roseCol, smoothstep(0.68, 1.0, crest) * (0.45 + uBeat * 0.45));
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        float ndotv = max(dot(N, V), 0.0);
+        float fresnel = pow(1.0 - ndotv, 3.4);
 
-        float lineA = abs(fract(vUv.x * 38.0) - 0.5);
-        float lineB = abs(fract(vUv.y * 38.0) - 0.5);
-        float grid = smoothstep(0.055, 0.012, min(lineA, lineB));
-        baseCol += vec3(0.28, 0.64, 1.0) * grid * (0.3 + uBass * 0.48);
+        // Warm portrait light + cool moonlight overhead creating vivid dual-tone water relief
+        vec3 LWarm = normalize(vec3(0.06, 0.34, -0.94));
+        vec3 LMoon = normalize(vec3(-0.28, 0.52, -0.80));
+        vec3 HWarm = normalize(LWarm + V);
+        vec3 HMoon = normalize(LMoon + V);
 
-        float edgeFade = 1.0 - smoothstep(18.0, 56.0, vDist);
-        gl_FragColor = vec4(baseCol, edgeFade * 0.88);
+        float specWarmTight = pow(max(dot(N, HWarm), 0.0), 110.0);
+        float specWarmSoft = pow(max(dot(N, HWarm), 0.0), 18.0);
+        float specMoon = pow(max(dot(N, HMoon), 0.0), 42.0);
+
+        // Deep midnight troughs contrasting with luminous sapphire crests & rose-gold sky sheen
+        vec3 deepTrough = vec3(0.006, 0.014, 0.046);
+        vec3 seaBody = vec3(0.028, 0.072, 0.185);
+        vec3 skyReflect = mix(
+          vec3(0.075, 0.165, 0.38),
+          vec3(0.38, 0.13, 0.25),
+          smoothstep(-0.35, 0.45, vWorldXZ.x * 0.032 + sin(uTime * 0.28) * 0.12)
+        );
+
+        float crest = smoothstep(-0.48, 0.58, vElev);
+        vec3 col = mix(deepTrough, seaBody, crest * 0.85);
+        col = mix(col, skyReflect, clamp(fresnel * 0.92 + 0.08, 0.0, 0.86));
+
+        // Warm sanctuary reflection lane + crisp moonlit glints across wave crests
+        float centerLane = exp(-pow(vWorldXZ.x * 0.08, 2.0));
+        col += vec3(1.0, 0.78, 0.56) * (specWarmTight * (1.2 + uBeat * 0.28) + specWarmSoft * 0.28 * centerLane);
+        col += vec3(0.62, 0.82, 1.0) * specMoon * 0.68;
+
+        // Soft distant mist dissolving water edges smoothly into the night sky
+        float edgeFade = 1.0 - smoothstep(22.0, 62.0, vDist);
+        gl_FragColor = vec4(col, edgeFade * 0.95 * uOpacity);
       }
     `,
   });
@@ -1399,6 +1845,7 @@ export function createJourneyWorld(
     uTime: {value: 0},
     uMid: {value: 0},
     uBeat: {value: 0},
+    uOpacity: {value: 1},
   };
   const curtainGeo = new THREE.PlaneGeometry(54, 12, 72, 12);
   const curtainMat = new THREE.ShaderMaterial({
@@ -1425,6 +1872,7 @@ export function createJourneyWorld(
     fragmentShader: `
       uniform float uTime;
       uniform float uBeat;
+      uniform float uOpacity;
       varying vec2 vUv;
       void main() {
         float vFade = smoothstep(0.0, 0.3, vUv.y) * (1.0 - smoothstep(0.35, 1.0, vUv.y));
@@ -1435,7 +1883,7 @@ export function createJourneyWorld(
         vec3 colC = vec3(0.92, 0.24, 0.52);
         vec3 col = mix(colA, colB, fold);
         col = mix(col, colC, sin(vUv.x * 9.0 - uTime * 0.7) * 0.5 + 0.5);
-        gl_FragColor = vec4(col, vFade * hFade * (0.22 + uBeat * 0.22) * (0.45 + 0.55 * fold));
+        gl_FragColor = vec4(col, vFade * hFade * (0.22 + uBeat * 0.22) * (0.45 + 0.55 * fold) * uOpacity);
       }
     `,
   });
@@ -1482,21 +1930,39 @@ export function createJourneyWorld(
     depthWrite: false,
   });
   const wallBackMesh = new THREE.Mesh(wallBackGeo, wallBackMat);
+  wallBackMesh.renderOrder = 0;
+  wallBackMesh.frustumCulled = false;
   portraitWallGroup.add(wallBackMesh);
 
+  // Bind a valid 1x1 texture up front so the sampler uniform is never null before image load
+  const wallFallbackTex = new THREE.DataTexture(new Uint8Array([36, 26, 56, 255]), 1, 1);
+  wallFallbackTex.minFilter = THREE.LinearFilter;
+  wallFallbackTex.magFilter = THREE.LinearFilter;
+  wallFallbackTex.generateMipmaps = false;
+  wallFallbackTex.needsUpdate = true;
+
   const wallPortraitUniforms = {
-    uMap: {value: null as THREE.Texture | null},
+    uMap: {value: wallFallbackTex as THREE.Texture},
     uHasMap: {value: 0},
     uOpacity: {value: 0},
     uTime: {value: 0},
     uBeat: {value: 0},
   };
   let wallPortraitTex: THREE.CanvasTexture | null = null;
+  const applyWallTexture = (loadedTex: THREE.CanvasTexture) => {
+    wallPortraitTex?.dispose();
+    wallPortraitTex = loadedTex;
+    wallPortraitUniforms.uMap.value = loadedTex;
+    wallPortraitUniforms.uHasMap.value = 1;
+  };
   const baseWallPhoto = galleryPhotos[0] ?? faces[0];
   const envWallUrl = getAppEnv().SANCTUARY_WALL_IMAGE_URL.trim();
-  const bundledWallUrl = resolveAssetUrl('files', 'sanctuary-wall-image');
-  const wallUrl =
-    envWallUrl.startsWith('/src/assets/files/') && bundledWallUrl ? bundledWallUrl : envWallUrl;
+  const srcAssetMatch = envWallUrl.match(/^\/src\/assets\/([^/]+)\/(.+?)\.[^.?#]+(?:[?#].*)?$/i);
+  const bundledEnvWallUrl = srcAssetMatch
+    ? resolveAssetUrl(srcAssetMatch[1], srcAssetMatch[2])
+    : null;
+  const defaultBundledWallUrl = resolveAssetUrl('files', 'sanctuary-wall-image');
+  const wallUrl = bundledEnvWallUrl || envWallUrl || defaultBundledWallUrl || '';
   const wallPhoto: MediaPhoto | undefined = wallUrl
     ? {
         id: 'sanctuary-wall',
@@ -1508,11 +1974,18 @@ export function createJourneyWorld(
       }
     : baseWallPhoto;
   if (wallPhoto) {
-    loadCleanPhotoTexture(wallPhoto, maxAniso, 1440, 1280, (loadedTex) => {
-      wallPortraitTex = loadedTex;
-      wallPortraitUniforms.uMap.value = loadedTex;
-      wallPortraitUniforms.uHasMap.value = 1;
-    });
+    loadCleanPhotoTexture(
+      wallPhoto,
+      maxAniso,
+      1440,
+      1280,
+      applyWallTexture,
+      () => {
+        if (baseWallPhoto && baseWallPhoto.url !== wallPhoto.url) {
+          loadCleanPhotoTexture(baseWallPhoto, maxAniso, 1440, 1280, applyWallTexture);
+        }
+      },
+    );
   }
 
   const wallPortraitMat = new THREE.ShaderMaterial({
@@ -1537,8 +2010,8 @@ export function createJourneyWorld(
 
       void main() {
         vec2 uv = vUv;
-        // Shift portrait framing gently so her face radiates high & clear above the floating book
-        vec2 imgUv = vec2(uv.x, clamp(uv.y * 0.90 + 0.08, 0.0, 1.0));
+        // Gentle portrait framing so faces and heart stay clear above the floating book
+        vec2 imgUv = vec2(uv.x, clamp(uv.y * 0.94 + 0.03, 0.0, 1.0));
         vec3 base = uHasMap > 0.5
           ? texture2D(uMap, imgUv).rgb
           : vec3(0.14, 0.1, 0.22);
@@ -1560,24 +2033,26 @@ export function createJourneyWorld(
         float sideR = smoothstep(0.930, 0.938, uv.x) * (1.0 - smoothstep(0.938, 0.945, uv.x)) * smoothstep(0.16, 0.26, uv.y) * (1.0 - smoothstep(0.92, 0.99, uv.y));
         base += vec3(0.98, 0.86, 0.58) * (topLine * 0.55 + (sideL + sideR) * 0.38);
 
-        // Soft warm upward glow where the ocean ripples meet the base of the wall
-        float bottomMist = smoothstep(0.0, 0.24, uv.y);
-        float topMist = 1.0 - smoothstep(0.91, 1.0, uv.y);
-        float sideMist = smoothstep(0.0, 0.14, uv.x) * (1.0 - smoothstep(0.86, 1.0, uv.x));
+        // Clean warm bottom mist so the portrait feels grounded without any circular dark blotch
+        float bottomMist = smoothstep(0.0, 0.20, uv.y);
+        float topMist = 1.0 - smoothstep(0.92, 1.0, uv.y);
+        float sideMist = smoothstep(0.0, 0.12, uv.x) * (1.0 - smoothstep(0.88, 1.0, uv.x));
         float mask = bottomMist * topMist * sideMist;
 
         float breath = 0.5 + 0.5 * sin(uTime * 0.65);
         float rimGlow = exp(-pow((uv.y - 0.16) / 0.12, 2.0)) * sideMist;
-        vec3 mistCol = mix(vec3(0.04, 0.06, 0.16), vec3(0.42, 0.14, 0.24), breath * 0.42 + rimGlow * 0.45);
-        vec3 finalCol = mix(mistCol, base, mask * 0.92 + 0.08);
-        finalCol += vec3(0.92, 0.68, 0.48) * rimGlow * 0.14;
+        vec3 mistCol = mix(vec3(0.03, 0.04, 0.10), vec3(0.26, 0.09, 0.16), breath * 0.35 + rimGlow * 0.42);
+        vec3 finalCol = mix(mistCol, base, mask * 0.94 + 0.06);
+        finalCol += vec3(0.92, 0.68, 0.48) * rimGlow * 0.12;
 
-        float alpha = uOpacity * (mask * 0.92 + rimGlow * 0.12);
-        gl_FragColor = vec4(finalCol, clamp(alpha, 0.0, 0.95));
+        float alpha = uOpacity * (mask * 0.96 + rimGlow * 0.08 + 0.04);
+        gl_FragColor = vec4(finalCol, clamp(alpha, 0.0, 1.0));
       }
     `,
   });
   const wallPortraitMesh = new THREE.Mesh(wallCurveGeo, wallPortraitMat);
+  wallPortraitMesh.renderOrder = 1;
+  wallPortraitMesh.frustumCulled = false;
   portraitWallGroup.add(wallPortraitMesh);
 
   // Soaring curved champagne-gold architectural arch trim crowning the sanctuary wall
@@ -1600,6 +2075,8 @@ export function createJourneyWorld(
     depthWrite: false,
   });
   const wallCrownMesh = new THREE.Mesh(wallCrownGeo, wallCrownMat);
+  wallCrownMesh.renderOrder = 2;
+  wallCrownMesh.frustumCulled = false;
   portraitWallGroup.add(wallCrownMesh);
 
   // 1,400 GPU Curl Particle Star-Streamers
@@ -1729,6 +2206,8 @@ export function createJourneyWorld(
   const dragOffsetQuat = new THREE.Quaternion();
   const scrollBaseQuat = new THREE.Quaternion().copy(faceQuats[0]);
   const _combinedQuat = new THREE.Quaternion();
+  let exitSpinPhase = FACE_TARGETS[0].euler[1];
+  let bookFocusX = 0;
   const _axisX = new THREE.Vector3(1, 0, 0);
   const _axisY = new THREE.Vector3(0, 1, 0);
   const _zAxis = new THREE.Vector3(0, 0, 1);
@@ -1796,7 +2275,7 @@ export function createJourneyWorld(
       prevY = e.clientY;
       pointerMoved = Math.max(pointerMoved, Math.hypot(e.clientX - downX, e.clientY - downY));
 
-      if (lastProgress >= 0.8) {
+      if (lastProgress >= 0.77) {
         passport3d.rotateBy(dx, dy);
         if (pointerMoved > 6) {
           callbacks.onPassportInteract?.();
@@ -2080,6 +2559,7 @@ export function createJourneyWorld(
 
       const applyCubeSplit = (splitAmount: number, fadeAlpha = 1) => {
         vaultDoorsGroup.visible = false;
+        doorFrameGroup.visible = false;
         cubePanels[2].group.visible = true;
         cubePanels[3].group.visible = true;
         const eased = splitAmount * splitAmount * (3 - 2 * splitAmount);
@@ -2103,6 +2583,7 @@ export function createJourneyWorld(
       // SIGNATURE OPENING ANIMATION: staggered origami panels fold shut smoothly on hinges!
       const applyCubeOrigami = (revealProgress: number) => {
         vaultDoorsGroup.visible = false;
+        doorFrameGroup.visible = false;
         cubePanels[2].group.visible = true;
         cubePanels[3].group.visible = true;
         const foldOrder = [3, 0, 1, 5, 4, 2]; // bottom -> sides -> back -> front -> top
@@ -2231,62 +2712,83 @@ export function createJourneyWorld(
         targetFov = (isNarrow ? 56 : 52) + (isPlaying ? sample.bass * 1.6 : 0);
       } else if (p <= actBookEnd) {
         cubeGroup.visible = false;
-        // Glide continuously out of the tunnel into the open book with zero stall
-        const u4 = THREE.MathUtils.clamp((p - actTunnelEnd) / 0.075, 0, 1);
+        // Keep the camera comfortably back in a level centered sightline so the whole book stays centered
+        // while the Sanctuary Wall is seen on approach and fades out cleanly as the book arrives close.
+        const u4 = THREE.MathUtils.clamp((p - actTunnelEnd) / 0.068, 0, 1);
         const smoothU4 = 1 - Math.pow(1 - u4, 2.35);
 
         const dims = passport3d.getBookDimensions();
         const openFactor = passport3d.getOpenFactor();
-        const activeW = THREE.MathUtils.lerp(dims.coverW, dims.openW, openFactor);
-        const activeH = dims.coverH;
+        const focusSide = passport3d.getFocusSide();
+        const singlePageFocus = isNarrow || aspect < 1.15;
 
-        const baseFovDeg = isNarrow ? 46 : 40;
-        const vTan = Math.tan(THREE.MathUtils.degToRad(baseFovDeg * 0.5));
-        const hTan = vTan * Math.max(0.32, aspect);
+        const targetFocusX =
+          singlePageFocus
+            ? focusSide * dims.pageW * 0.48 * openFactor
+            : focusSide * dims.pageW * 0.22 * openFactor;
+        bookFocusX = THREE.MathUtils.damp(bookFocusX, targetFocusX, 7.5, dt);
 
-        // Zoom in noticeably closer on mobile so every page & letter is readable
-        const widthFill = isNarrow ? (openFactor > 0.3 ? 0.97 : 0.88) : 0.74;
-        const heightFill = isNarrow ? 0.8 : 0.74;
-        const zForW = activeW / (2 * hTan * widthFill);
-        const zForH = activeH / (2 * vTan * heightFill);
-        const fitZ = Math.max(zForW, zForH) + (isNarrow ? 0.08 : 0.3);
+        const baseFovDeg = singlePageFocus ? 48 : 44;
+        const vistaCamZ = auroraCenterZ + (singlePageFocus ? 21.0 : 19.6);
+        const vistaCamY = 0.25;
 
         // Start from exact tunnel exit coordinates so ZERO position/angle/FOV jump occurs
         tunnelCurve.getPointAt(1, _pos);
         tunnelCurve.getTangentAt(1, _tan);
         const camX = THREE.MathUtils.lerp(_pos.x, 0, smoothU4);
-        const camY = THREE.MathUtils.lerp(_pos.y, 0.04, smoothU4);
-        const camZ = THREE.MathUtils.lerp(_pos.z, auroraCenterZ + fitZ, smoothU4);
+        const camY = THREE.MathUtils.lerp(_pos.y, vistaCamY, smoothU4);
+        const camZ = THREE.MathUtils.lerp(_pos.z, vistaCamZ, smoothU4);
 
         camera.position.set(camX, camY, camZ);
         _toPortrait.set(_pos.x + _tan.x * 16, _pos.y + _tan.y * 16, _pos.z + _tan.z * 16);
-        _lookPos.set(0, 0, auroraCenterZ);
+        _lookPos.set(0, 0.25, auroraCenterZ - 7.5);
         _toPortrait.lerp(_lookPos, smoothU4);
         camera.lookAt(_toPortrait);
         camera.rotation.z += -_tan.x * 0.28 * (1 - smoothU4);
         targetFov = THREE.MathUtils.lerp(isNarrow ? 56 : 52, baseFovDeg, smoothU4);
+        exitSpinPhase = FACE_TARGETS[0].euler[1];
       } else {
-        // AUTO EXIT ACT (0.955..1.00): Self-driven wall-clock return outside the cube & sealing all 6 faces shut!
+        // AUTO EXIT ACT (0.955..1.00): Seal smoothly shut, then keep gracefully orbiting behind the rising poem
         const uExit =
           typeof autoCubeExitP === 'number'
             ? THREE.MathUtils.clamp(autoCubeExitP, 0, 1)
             : THREE.MathUtils.clamp((p - actBookEnd) / (1 - actBookEnd), 0, 1);
         const smoothExit = uExit * uExit * (3 - 2 * uExit);
+        const orbitBlend = THREE.MathUtils.smoothstep(uExit, 0.25, 1.0);
+        exitSpinPhase += dt * (0.28 + (isPlaying ? sample.mid * 0.16 : 0.04)) * orbitBlend;
 
         cubeGroup.visible = true;
-        cubeGroup.position.set(0, Math.sin(animClock * 0.85) * 0.04, 0);
-        cubeGroup.scale.setScalar(1 + sample.beatPulse * 0.03);
-        const exitQuat = faceQuats[0];
-        cubeGroup.quaternion.slerp(exitQuat, 1 - Math.exp(-8 * dt));
+        cubeGroup.position.set(
+          hoverX * 0.22 * orbitBlend + Math.sin(animClock * 0.42) * 0.12 * orbitBlend,
+          Math.sin(animClock * 0.72) * (0.04 + 0.06 * orbitBlend) + (isPlaying ? sample.beatPulse * 0.032 : 0),
+          0,
+        );
+        cubeGroup.scale.setScalar(1 + (isPlaying ? sample.beatPulse * 0.042 + sample.bass * 0.02 : 0.015 * Math.sin(animClock * 0.9)));
+
+        // Blend smoothly from the front sealing pose into a gentle continuous sculptural orbit
+        _euler.set(
+          FACE_TARGETS[0].euler[0] + Math.sin(animClock * 0.46) * 0.14 * orbitBlend,
+          exitSpinPhase,
+          FACE_TARGETS[0].euler[2] + Math.sin(animClock * 0.34) * 0.065 * orbitBlend,
+        );
+        _combinedQuat.setFromEuler(_euler);
+        cubeGroup.quaternion.slerp(_combinedQuat, 1 - Math.exp(-6.5 * dt));
 
         // Start split wide open around us, then close smoothly shut as we pull back outside
         const exitSplit = 1 - THREE.MathUtils.smoothstep(uExit, 0.22, 0.95);
         const exitAlpha = THREE.MathUtils.smoothstep(uExit, 0.02, 0.28);
         applyCubeSplit(exitSplit, exitAlpha);
+        seamGlowMat.opacity =
+          (0.38 + (isPlaying ? sample.beatPulse * 0.46 + sample.onsetFlash * 0.22 : Math.sin(animClock * 1.1) * 0.08)) *
+          exitAlpha;
 
         const endCamZ = isNarrow ? 8.6 : 7.05;
-        const pullZ = THREE.MathUtils.lerp(-1.2, endCamZ, smoothExit);
-        camera.position.set(hoverX * 0.16 * smoothExit, 0.12 - hoverY * 0.1 * smoothExit, pullZ);
+        const pullZ = THREE.MathUtils.lerp(-1.2, endCamZ + 0.35 * orbitBlend, smoothExit);
+        camera.position.set(
+          hoverX * 0.22 * smoothExit,
+          0.12 - hoverY * 0.12 * smoothExit,
+          pullZ,
+        );
         camera.lookAt(0, 0, 0);
         targetFov = THREE.MathUtils.lerp(60, isNarrow ? 44 : 38, smoothExit);
       }
@@ -2301,17 +2803,25 @@ export function createJourneyWorld(
       // -----------------------------------------------------------------------
       // TUNNEL GATES, STARS & 5 REAL 3D PORTRAIT SCULPTURES (Acts 2..4)
       // -----------------------------------------------------------------------
-      // Pre-enable tunnel early so doors reveal an already-live warm tunnel with zero hitch
-      const showTunnel = p > 0.14 && p < 0.86;
+      // Hide tunnel cleanly right after the camera clears the open exit archway (p >= 0.768)
+      const showTunnel = p > 0.27 && p < 0.768;
       tunnelGroup.visible = showTunnel;
       if (showTunnel) {
-        // Smooth entrance/exit fade for the architectural dark-to-light walls
+        // Solid opaque tunnel walls right up to exit; lights smoothly ramp up inside the gallery
         const shellIn = THREE.MathUtils.smoothstep(p, 0.29, 0.42);
-        const shellOut = 1 - THREE.MathUtils.smoothstep(p, 0.73, 0.82);
-        const tunnelFade = shellIn * shellOut;
+        const tunnelFade = shellIn;
         pipeShellUniforms.uTime.value = animClock;
         pipeShellUniforms.uBeat.value = isPlaying ? sample.beatPulse : 0;
-        pipeShellUniforms.uOpacity.value = tunnelFade;
+        pipeShellUniforms.uOpacity.value = 1.0;
+
+        // Heavy Opaque Arched Vault Exit Doors: 100% SEALED until p=0.714,
+        // then swing smoothly wide outward (-Z) by p=0.744 revealing the Sanctuary Wall & next world!
+        exitDoorGroup.visible = true;
+        const openRaw = THREE.MathUtils.smoothstep(p, 0.714, 0.744);
+        const openEase = openRaw * openRaw * (3 - 2 * openRaw);
+        exitDoorPivotL.rotation.y = openEase * 1.82;
+        exitDoorPivotR.rotation.y = -openEase * 1.82;
+        exitDoorLight.intensity = (22 + Math.sin(animClock * 1.2) * 2.0 + (isPlaying ? sample.beatPulse * 4 : 0)) * (1 - openEase * 0.5);
 
         tubeMatA.opacity = 0.65 * tunnelFade;
         tubeMatB.opacity = 0.65 * tunnelFade;
@@ -2415,60 +2925,91 @@ export function createJourneyWorld(
       // -----------------------------------------------------------------------
       // AURORA WEBGL SANCTUARY TICK (activated earlier for seamless zero-pause entry)
       // -----------------------------------------------------------------------
-      const showAurora = p > 0.54 && p < 0.98;
+      const exitAuroraFade =
+        typeof autoCubeExitP === 'number'
+          ? 1 - THREE.MathUtils.smoothstep(autoCubeExitP, 0.0, 0.48)
+          : 1;
+      const showAurora =
+        p > 0.54 &&
+        (p < 0.985 || (typeof autoCubeExitP === 'number' && autoCubeExitP < 0.55));
       auroraGroup.visible = showAurora;
       if (showAurora) {
         oceanUniforms.uTime.value = animClock;
         oceanUniforms.uBass.value = sample.bass;
         oceanUniforms.uMid.value = sample.mid;
         oceanUniforms.uBeat.value = sample.beatPulse;
+        oceanUniforms.uOpacity.value = exitAuroraFade;
 
         curtainUniforms.uTime.value = animClock;
         curtainUniforms.uMid.value = sample.mid;
         curtainUniforms.uBeat.value = sample.beatPulse;
+        curtainUniforms.uOpacity.value = exitAuroraFade;
 
         particleUniforms.uTime.value = animClock;
         particleUniforms.uTreble.value = sample.treble;
         particleUniforms.uBeat.value = sample.beatPulse;
 
-        // Fade the monumental Portrait Sanctuary Wall smoothly in across the far end of the ripples
-        const wallFadeIn = THREE.MathUtils.smoothstep(p, 0.68, 0.75);
-        const wallFadeOut = 1 - THREE.MathUtils.smoothstep(p, 0.82, 0.89);
-        const wallVis = wallFadeIn * wallFadeOut;
+        // Show the Sanctuary Wall brightly right behind the opening tunnel exit doors (p=0.66..0.792),
+        // then smoothly fade it away leaving a calm darkish backdrop once you come close to read the book!
+        const wallFadeIn = THREE.MathUtils.smoothstep(p, 0.66, 0.72);
+        const wallCloseFade = 1 - THREE.MathUtils.smoothstep(p, 0.792, 0.832);
+        const wallFadeOut = 1 - THREE.MathUtils.smoothstep(p, 0.96, 0.982);
+        const wallVis = wallFadeIn * wallCloseFade * wallFadeOut * exitAuroraFade;
         wallPortraitUniforms.uOpacity.value = wallVis;
         wallPortraitUniforms.uTime.value = animClock;
         wallPortraitUniforms.uBeat.value = isPlaying ? sample.beatPulse : 0;
-        wallBackMat.opacity = wallVis * 0.56;
+        wallBackMat.opacity = wallVis * 0.84;
         wallCrownMat.opacity = wallVis * 0.42;
 
-        // Self-driven feather-slow falling Book entrance (no choppy scroll scrub!)
-        const invRev = 1 - bookRev;
-        const dropEase = 1 - Math.pow(invRev, 4.2); // smooth slow deceleration like silk settling on water
-        const fadeEase = THREE.MathUtils.smoothstep(bookRev, 0.0, 0.52);
-        const bookDropY = (1 - dropEase) * 4.9;
-        const bookDropPitch = (1 - dropEase) * -0.34;
-        const bookDropRoll = (1 - dropEase) * 0.14 * Math.sin(invRev * Math.PI * 0.8 + 0.35);
-        const bookDropScale = THREE.MathUtils.lerp(0.84, 1.0, dropEase);
-        passport3d.setDropPose(bookDropY, bookDropPitch, bookDropRoll, bookDropScale);
+        // Soften aurora sky cleanly on the same cue so the reading view settles into a darkish sanctuary
+        const curtainCloseFade = 1 - 0.78 * THREE.MathUtils.smoothstep(p, 0.792, 0.832);
+        curtainUniforms.uOpacity.value = exitAuroraFade * curtainCloseFade;
 
-        const passportFadeOut = 1 - THREE.MathUtils.smoothstep(p, 0.945, 0.966);
+        // Bring the 3D BOOK itself gliding forward from over the ripples into dead-center view while rotating in 3D
+        const singlePageMode = isNarrow || aspect < 1.15;
+        const invRev = 1 - bookRev;
+        const approachEase = 1 - Math.pow(invRev, 3.6);
+        const fadeEase = THREE.MathUtils.smoothstep(bookRev, 0.0, 0.42);
+        const restZ = singlePageMode ? 11.8 : 10.6;
+        const restY = 0.22;
+        const restScale = singlePageMode ? 1.02 : 0.98;
+        const bookOffsetX = -bookFocusX * (singlePageMode ? 0.92 : 0.42) * approachEase;
+        const bookOffsetY = THREE.MathUtils.lerp(2.4, restY, approachEase) + Math.sin(invRev * Math.PI) * 0.55;
+        const bookOffsetZ = THREE.MathUtils.lerp(-13.5, restZ, approachEase);
+        // Sweeping multi-axis 3D arrival rotation so the book spins gracefully as it comes close!
+        const bookApproachPitch = (1 - approachEase) * -0.58;
+        const bookApproachYaw = (1 - approachEase) * 1.95;
+        const bookApproachRoll = (1 - approachEase) * 0.34 * Math.sin(invRev * Math.PI * 0.9 + 0.35);
+        const bookApproachScale = THREE.MathUtils.lerp(0.56, restScale, approachEase);
+        passport3d.setApproachPose(
+          bookOffsetX,
+          bookOffsetY,
+          bookOffsetZ,
+          bookApproachPitch,
+          bookApproachYaw,
+          bookApproachRoll,
+          bookApproachScale,
+        );
+
+        const passportFadeOut = (1 - THREE.MathUtils.smoothstep(p, 0.968, 0.98)) * exitAuroraFade;
         const passportReveal = fadeEase * passportFadeOut;
         passport3d.setVisibility(passportReveal);
 
-        // Calm, unhurried scroll-driven page opening & turning across all 7 spreads
-        if (p >= 0.79 && p <= 0.955) {
-          let scrollSpread = 0;
-          if (p >= 0.935) scrollSpread = 7;
-          else if (p >= 0.916) scrollSpread = 6;
-          else if (p >= 0.896) scrollSpread = 5;
-          else if (p >= 0.876) scrollSpread = 4;
-          else if (p >= 0.856) scrollSpread = 3;
-          else if (p >= 0.836) scrollSpread = 2;
-          else if (p >= 0.816) scrollSpread = 1;
-          passport3d.setScrollSpread(scrollSpread);
-        } else if (p > 0.955) {
-          // Close the book cleanly in reverse before exiting out the split cube
-          passport3d.setScrollSpread(0);
+        // Smooth scroll-driven single-page focus progression: cover (0) -> 1L, 1R -> ... -> 7R (14),
+        // then ONLY the final back cover leaf folds shut with a dramatic 3/4 rotation before the poem!
+        if (p < 0.785) {
+          passport3d.setClosingFold(0);
+          passport3d.setScrollPageStep(0);
+        } else if (p <= 0.946) {
+          const bookFrac = THREE.MathUtils.clamp((p - 0.802) / (0.942 - 0.802), 0, 1);
+          const scrollPageStep = p < 0.802 ? 0 : Math.min(14, 1 + Math.floor(bookFrac * 14));
+          passport3d.setScrollPageStep(scrollPageStep);
+          passport3d.setClosingFold(0);
+        } else {
+          // Keep every opened left page resting; fold ONLY the last cover page forward while rotating
+          passport3d.setScrollPageStep(14);
+          const closeFoldT = THREE.MathUtils.smoothstep(p, 0.946, 0.966);
+          passport3d.setClosingFold(closeFoldT);
         }
 
         passport3d.tick(dt, animClock, sample.beatPulse);
@@ -2528,6 +3069,24 @@ export function createJourneyWorld(
       haloRippleMat.dispose();
       pipeShellGeo.dispose();
       pipeShellMat.dispose();
+      exitBulkheadGeo.dispose();
+      exitBulkheadMat.dispose();
+      exitArchivoltGeo.dispose();
+      exitBrassMat.dispose();
+      exitKeystoneGeo.dispose();
+      exitSillGeo.dispose();
+      exitDoorLTextures.map.dispose();
+      exitDoorLTextures.bumpMap.dispose();
+      exitDoorRTextures.map.dispose();
+      exitDoorRTextures.bumpMap.dispose();
+      exitLeafGeoL.dispose();
+      exitLeafGeoR.dispose();
+      exitDoorMatL.dispose();
+      exitDoorMatR.dispose();
+      exitHandleGeo.dispose();
+      exitEscutcheonGeo.dispose();
+      exitHingeGeo.dispose();
+      exitAstragalGeo.dispose();
       tubeGeoA.dispose();
       tubeGeoB.dispose();
       tubeMatA.dispose();
@@ -2577,6 +3136,7 @@ export function createJourneyWorld(
       wallBackGeo.dispose();
       wallBackMat.dispose();
       wallPortraitMat.dispose();
+      wallFallbackTex.dispose();
       wallPortraitTex?.dispose();
       wallCrownGeo.dispose();
       wallCrownMat.dispose();

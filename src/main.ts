@@ -862,11 +862,11 @@ async function bootstrap(): Promise<void> {
     auroraFinaleEl.style.opacity = finaleAlpha.toFixed(3);
     auroraFinaleEl.style.display = finaleAlpha <= 0.01 ? 'none' : 'flex';
 
-    // Self-playing Book Arrival: trigger earlier at tunnel's final stretch so the book greets you with zero pause
-    if (!musicAwakened || journeyProgress < 0.58) {
+    // Self-playing Book Arrival: trigger AFTER the tunnel exit doors open and reveal the Sanctuary Wall
+    if (!musicAwakened || journeyProgress < 0.73) {
       bookRevealTriggered = false;
       bookRevealT = 0;
-    } else if (!bookRevealTriggered && journeyProgress >= 0.635) {
+    } else if (!bookRevealTriggered && journeyProgress >= 0.768) {
       bookRevealTriggered = true;
     }
     if (bookRevealTriggered) {

@@ -24,9 +24,21 @@ export interface Passport3DController {
   cuttingMatGroup: THREE.Group;
   setVisibility: (alpha: number) => void;
   setDropPose: (offsetY: number, pitchOffset: number, rollOffset: number, scaleMul: number) => void;
+  setApproachPose: (
+    offsetX: number,
+    offsetY: number,
+    offsetZ: number,
+    pitchOffset: number,
+    yawOffset: number,
+    rollOffset: number,
+    scaleMul: number,
+  ) => void;
   setScrollSpread: (spread: number) => void;
+  setScrollPageStep: (step: number) => void;
+  setClosingFold: (t: number) => void;
+  getFocusSide: () => -1 | 0 | 1;
   getOpenFactor: () => number;
-  getBookDimensions: () => {coverW: number; coverH: number; openW: number};
+  getBookDimensions: () => {coverW: number; coverH: number; pageW: number; openW: number};
   rotateBy: (dx: number, dy: number) => void;
   resetRotation: () => void;
   flipNext: () => void;
@@ -64,9 +76,9 @@ const SPINE_RADIUS = (FRONT_BOARD_CLOSED_Z - BACK_BOARD_Z + COVER_THICK) * 0.5; 
 const RIGHT_LEAF_Z = [FRONT_BOARD_CLOSED_Z, -0.005, -0.03, -0.055, -0.08, -0.105, -0.13];
 const LEFT_LEAF_Z = [BACK_BOARD_Z, -0.13, -0.105, -0.08, -0.055, -0.03, -0.005];
 
-// Default hero resting orientation (direct-follow YXZ Euler angles — zero wild spin/roll)
-const HERO_PITCH = -0.08;
-const HERO_YAW = -0.2;
+// Default hero resting orientation: pronounced 3/4 view showing length, width, AND gilded thickness/spine height
+const HERO_PITCH = -0.30;
+const HERO_YAW = 0.30;
 const MAX_PITCH = 1.15;
 
 // Pre-allocated math helpers (zero GC in render loop)
@@ -132,13 +144,223 @@ function drawPaperTooth(ctx: CanvasRenderingContext2D, w: number, h: number, lig
 function drawGutterShadow(ctx: CanvasRenderingContext2D, w: number, h: number, onLeft: boolean): void {
   ctx.save();
   const g = onLeft
-    ? ctx.createLinearGradient(0, 0, w * 0.14, 0)
-    : ctx.createLinearGradient(w, 0, w * 0.86, 0);
-  g.addColorStop(0, 'rgba(18, 8, 12, 0.24)');
-  g.addColorStop(0.35, 'rgba(18, 8, 12, 0.08)');
+    ? ctx.createLinearGradient(0, 0, w * 0.16, 0)
+    : ctx.createLinearGradient(w, 0, w * 0.84, 0);
+  g.addColorStop(0, 'rgba(18, 8, 12, 0.34)');
+  g.addColorStop(0.28, 'rgba(18, 8, 12, 0.13)');
+  g.addColorStop(0.65, 'rgba(18, 8, 12, 0.03)');
   g.addColorStop(1, 'rgba(18, 8, 12, 0)');
   ctx.fillStyle = g;
-  ctx.fillRect(onLeft ? 0 : w * 0.86, 0, w * 0.14, h);
+  ctx.fillRect(onLeft ? 0 : w * 0.84, 0, w * 0.16, h);
+  ctx.restore();
+}
+
+/**
+ * Generates a realistic gilded stacked-leaves texture for the book's bottom, top, and fore edges
+ * so the low three-quarter camera angle shows genuine individual paper sheets & warm gold sheen.
+ */
+function createGildedEdgeTexture(maxAniso: number, vertical = false): THREE.CanvasTexture {
+  const w = vertical ? 128 : 512;
+  const h = vertical ? 512 : 128;
+  const [c, ctx] = createCanvas(w, h);
+
+  const grad = vertical
+    ? ctx.createLinearGradient(0, 0, w, 0)
+    : ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#c8b698');
+  grad.addColorStop(0.22, '#e8dcc3');
+  grad.addColorStop(0.5, '#f2e6cf');
+  grad.addColorStop(0.78, '#dccaa8');
+  grad.addColorStop(1, '#baa27d');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Fine stacked paper sheet striations + occasional warm antique gold glint
+  const span = vertical ? w : h;
+  for (let i = 0; i < span; i += 2) {
+    const r = seededRand(i * 4.13 + (vertical ? 77 : 19));
+    const col =
+      r > 0.84
+        ? 'rgba(218, 182, 102, 0.48)'
+        : r > 0.48
+          ? 'rgba(116, 86, 54, 0.24)'
+          : 'rgba(255, 250, 238, 0.34)';
+    ctx.fillStyle = col;
+    if (vertical) ctx.fillRect(i, 0, r > 0.7 ? 1.5 : 1, h);
+    else ctx.fillRect(0, i, w, r > 0.7 ? 1.5 : 1);
+  }
+
+  // Slight natural shadow near spine/cover boards
+  const edgeShade = vertical
+    ? ctx.createLinearGradient(0, 0, 0, h)
+    : ctx.createLinearGradient(0, 0, w, 0);
+  edgeShade.addColorStop(0, 'rgba(32, 16, 12, 0.3)');
+  edgeShade.addColorStop(0.08, 'rgba(32, 16, 12, 0)');
+  edgeShade.addColorStop(0.92, 'rgba(32, 16, 12, 0)');
+  edgeShade.addColorStop(1, 'rgba(32, 16, 12, 0.26)');
+  ctx.fillStyle = edgeShade;
+  ctx.fillRect(0, 0, w, h);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+/**
+ * Draws authentic four-margin heirloom book borders on any page:
+ * deckled outer paper darkening, double-ruled frame, corner fleurons/brackets,
+ * subtle top running header, and centered bottom folio number.
+ */
+function drawArchivalMargins(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  opts: {
+    onLeft: boolean;
+    dark?: boolean;
+    header?: string;
+    folio?: string;
+  },
+): void {
+  const dark = opts.dark ?? false;
+  const lineStrong = dark ? 'rgba(232, 198, 126, 0.42)' : 'rgba(122, 74, 48, 0.34)';
+  const lineSoft = dark ? 'rgba(232, 198, 126, 0.2)' : 'rgba(122, 74, 48, 0.16)';
+  const inkText = dark ? 'rgba(236, 206, 146, 0.62)' : 'rgba(98, 36, 48, 0.56)';
+  const accent = dark ? 'rgba(244, 214, 146, 0.55)' : 'rgba(146, 42, 62, 0.42)';
+
+  ctx.save();
+
+  // Gentle deckled outer-margin shading along all 4 sides so page has physical sheet edge
+  const edgeW = 28;
+  const edgeTint = dark ? 'rgba(0, 0, 0, 0.38)' : 'rgba(126, 94, 62, 0.14)';
+  const eTop = ctx.createLinearGradient(0, 0, 0, edgeW);
+  eTop.addColorStop(0, edgeTint);
+  eTop.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = eTop;
+  ctx.fillRect(0, 0, w, edgeW);
+
+  const eBot = ctx.createLinearGradient(0, h, 0, h - edgeW);
+  eBot.addColorStop(0, edgeTint);
+  eBot.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = eBot;
+  ctx.fillRect(0, h - edgeW, w, edgeW);
+
+  const eLeft = ctx.createLinearGradient(0, 0, edgeW, 0);
+  eLeft.addColorStop(0, edgeTint);
+  eLeft.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = eLeft;
+  ctx.fillRect(0, 0, edgeW, h);
+
+  const eRight = ctx.createLinearGradient(w, 0, w - edgeW, 0);
+  eRight.addColorStop(0, edgeTint);
+  eRight.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = eRight;
+  ctx.fillRect(w - edgeW, 0, edgeW, h);
+
+  // Asymmetric authentic bookbinding margins (slightly wider along outer fore-edge & foot)
+  const ml = opts.onLeft ? 48 : 34;
+  const mr = opts.onLeft ? 34 : 48;
+  const mt = 44;
+  const mb = 50;
+  const x = ml;
+  const y = mt;
+  const rw = w - ml - mr;
+  const rh = h - mt - mb;
+
+  // Outer ruled border + finer inset hairline
+  ctx.strokeStyle = lineStrong;
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(x, y, rw, rh);
+
+  const inset = 9;
+  ctx.strokeStyle = lineSoft;
+  ctx.lineWidth = 0.9;
+  ctx.strokeRect(x + inset, y + inset, rw - inset * 2, rh - inset * 2);
+
+  // Subtle corner square ornaments & tiny engraved diamonds on all 4 corners
+  const corners: Array<[number, number, number, number]> = [
+    [x, y, 1, 1],
+    [x + rw, y, -1, 1],
+    [x, y + rh, 1, -1],
+    [x + rw, y + rh, -1, -1],
+  ];
+  corners.forEach(([cx, cy, sx, sy]) => {
+    // Classic mitered corner bracket box
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + sy * 22);
+    ctx.lineTo(cx + sx * 9, cy + sy * 22);
+    ctx.lineTo(cx + sx * 9, cy + sy * 9);
+    ctx.lineTo(cx + sx * 22, cy + sy * 9);
+    ctx.lineTo(cx + sx * 22, cy);
+    ctx.stroke();
+
+    // Small diamond dot inside each corner
+    const dx = cx + sx * 17;
+    const dy = cy + sy * 17;
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(dx, dy - 3.5);
+    ctx.lineTo(dx + 3.5, dy);
+    ctx.lineTo(dx, dy + 3.5);
+    ctx.lineTo(dx - 3.5, dy);
+    ctx.closePath();
+    ctx.fill();
+
+    // Delicate diagonal hairline tick on outer frame
+    ctx.strokeStyle = lineSoft;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(cx + sx * 30, cy + sy * 4);
+    ctx.lineTo(cx + sx * 48, cy + sy * 4);
+    ctx.moveTo(cx + sx * 4, cy + sy * 30);
+    ctx.lineTo(cx + sx * 4, cy + sy * 48);
+    ctx.stroke();
+  });
+
+  // Side margin mid-edge brass ticks (indicates physical center registration marks)
+  const midY = y + rh * 0.5;
+  ctx.fillStyle = accent;
+  [x, x + rw].forEach((tx) => {
+    ctx.beginPath();
+    ctx.moveTo(tx, midY - 4);
+    ctx.lineTo(tx + 3, midY);
+    ctx.lineTo(tx, midY + 4);
+    ctx.lineTo(tx - 3, midY);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  // Top running header nestled neatly in the top margin notch
+  if (opts.header) {
+    ctx.font = '500 11.5px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const label = opts.header;
+    const tw = ctx.measureText(label).width + 24;
+    const hx = x + rw * 0.5;
+    ctx.fillStyle = dark ? '#161215' : '#f6efe4';
+    ctx.fillRect(hx - tw * 0.5, y - 8, tw, 16);
+    ctx.fillStyle = inkText;
+    ctx.fillText(label, hx, y);
+  }
+
+  // Bottom centered folio number nestled cleanly in the lower margin
+  if (opts.folio) {
+    ctx.font = '500 12px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const label = `— ${opts.folio} —`;
+    const tw = ctx.measureText(label).width + 22;
+    const fx = x + rw * 0.5;
+    ctx.fillStyle = dark ? '#161215' : '#f6efe4';
+    ctx.fillRect(fx - tw * 0.5, y + rh - 8, tw, 16);
+    ctx.fillStyle = inkText;
+    ctx.fillText(label, fx, y + rh);
+  }
+
   ctx.restore();
 }
 
@@ -711,6 +933,115 @@ function createBackCoverOutsideTextures(maxAniso: number): {
   return {map, bumpMap};
 }
 
+function drawTornTapeStrip(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  angle: number,
+  tone: 'gold' | 'rose' | 'ivory',
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+
+  // Build jagged hand-torn left and right ends
+  const hw = w * 0.5;
+  const hh = h * 0.5;
+  const traceTape = () => {
+    ctx.beginPath();
+    ctx.moveTo(-hw + 3, -hh);
+    ctx.lineTo(hw - 4, -hh + 0.6);
+    ctx.lineTo(hw, -hh * 0.35);
+    ctx.lineTo(hw - 3, hh * 0.2);
+    ctx.lineTo(hw + 1, hh * 0.72);
+    ctx.lineTo(hw - 5, hh);
+    ctx.lineTo(-hw + 2, hh - 0.5);
+    ctx.lineTo(-hw - 1, hh * 0.4);
+    ctx.lineTo(-hw + 4, -hh * 0.1);
+    ctx.lineTo(-hw, -hh * 0.62);
+    ctx.closePath();
+  };
+
+  // Faint lifted cast shadow beneath translucent tape
+  ctx.save();
+  ctx.translate(1.5, 3);
+  traceTape();
+  ctx.fillStyle = 'rgba(28, 16, 12, 0.16)';
+  ctx.fill();
+  ctx.restore();
+
+  traceTape();
+  const baseFill =
+    tone === 'rose'
+      ? 'rgba(194, 82, 102, 0.54)'
+      : tone === 'ivory'
+        ? 'rgba(242, 232, 206, 0.66)'
+        : 'rgba(218, 186, 118, 0.62)';
+  ctx.fillStyle = baseFill;
+  ctx.fill();
+
+  // Subtle fibrous diagonal sheen across washi tape
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(255, 250, 240, 0.28)';
+  ctx.lineWidth = 1.2;
+  for (let i = -hw; i < hw; i += 10) {
+    ctx.beginPath();
+    ctx.moveTo(i, -hh);
+    ctx.lineTo(i + 8, hh);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawBrassThumbtack(ctx: CanvasRenderingContext2D, x: number, y: number, radius = 14): void {
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Directional soft contact shadow cast onto the photo cardstock
+  ctx.fillStyle = 'rgba(20, 10, 8, 0.34)';
+  ctx.beginPath();
+  ctx.ellipse(radius * 0.42, radius * 0.54, radius * 0.96, radius * 0.72, 0.35, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Outer brass rim bevel
+  const rimGrad = ctx.createRadialGradient(-radius * 0.28, -radius * 0.28, radius * 0.1, 0, 0, radius);
+  rimGrad.addColorStop(0, '#fff2c2');
+  rimGrad.addColorStop(0.32, '#e2b964');
+  rimGrad.addColorStop(0.7, '#9e6f28');
+  rimGrad.addColorStop(1, '#4c3210');
+  ctx.fillStyle = rimGrad;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Raised domed button center
+  const domeGrad = ctx.createRadialGradient(
+    -radius * 0.25,
+    -radius * 0.3,
+    radius * 0.08,
+    0,
+    0,
+    radius * 0.74,
+  );
+  domeGrad.addColorStop(0, '#fff9e2');
+  domeGrad.addColorStop(0.42, '#d8aa52');
+  domeGrad.addColorStop(1, '#754e1a');
+  ctx.fillStyle = domeGrad;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.72, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Crisp studio specular glint dot
+  ctx.fillStyle = 'rgba(255, 255, 248, 0.92)';
+  ctx.beginPath();
+  ctx.ellipse(-radius * 0.28, -radius * 0.28, radius * 0.2, radius * 0.13, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
 function drawPolaroidPrint(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement | null,
@@ -720,25 +1051,40 @@ function drawPolaroidPrint(
   cardH: number,
   polaroid: PassportPolaroid,
   captionSize = 36,
+  mountStyle: 'pin' | 'tapeCorners' | 'mounts' = 'pin',
 ): void {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate((polaroid.tiltDeg * Math.PI) / 180);
 
-  ctx.shadowColor = 'rgba(16, 10, 12, 0.24)';
-  ctx.shadowBlur = 26;
-  ctx.shadowOffsetY = 12;
-  ctx.fillStyle = '#fefcf8';
-  drawRoundedRect(ctx, -cardW * 0.5, -cardH * 0.5, cardW, cardH, 4);
+  // Multi-layered physical cardstock lift shadow
+  ctx.shadowColor = 'rgba(16, 8, 10, 0.28)';
+  ctx.shadowBlur = 30;
+  ctx.shadowOffsetX = 4;
+  ctx.shadowOffsetY = 14;
+  ctx.fillStyle = '#fcf8f0';
+  drawRoundedRect(ctx, -cardW * 0.5, -cardH * 0.5, cardW, cardH, 3);
   ctx.fill();
   ctx.shadowColor = 'transparent';
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
 
-  ctx.strokeStyle = 'rgba(30, 20, 18, 0.08)';
-  ctx.lineWidth = 1.2;
-  drawRoundedRect(ctx, -cardW * 0.5, -cardH * 0.5, cardW, cardH, 4);
+  // Fine cardstock thickness edge
+  ctx.strokeStyle = 'rgba(92, 66, 46, 0.22)';
+  ctx.lineWidth = 1.4;
+  drawRoundedRect(ctx, -cardW * 0.5, -cardH * 0.5, cardW, cardH, 3);
   ctx.stroke();
 
-  const pad = Math.round(cardW * 0.048);
+  // Tiny warm cotton highlight rim along top-left edge
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-cardW * 0.5 + 2, cardH * 0.5 - 4);
+  ctx.lineTo(-cardW * 0.5 + 2, -cardH * 0.5 + 2);
+  ctx.lineTo(cardW * 0.5 - 4, -cardH * 0.5 + 2);
+  ctx.stroke();
+
+  const pad = Math.round(cardW * 0.052);
   const imgW = cardW - pad * 2;
   const imgH = cardH - pad - Math.round(cardH * 0.17);
   ctx.save();
@@ -763,16 +1109,20 @@ function drawPolaroidPrint(
     ctx.fillStyle = bg;
     ctx.fillRect(-cardW * 0.5 + pad, -cardH * 0.5 + pad, imgW, imgH);
   }
+  // Subtle recessed inner photo print edge
+  ctx.strokeStyle = 'rgba(20, 12, 10, 0.22)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-cardW * 0.5 + pad, -cardH * 0.5 + pad, imgW, imgH);
   ctx.restore();
 
-  // Translucent delicate tape strip
-  ctx.save();
-  ctx.translate(0, -cardH * 0.5);
-  ctx.rotate(-0.04);
-  ctx.fillStyle =
-    polaroid.tapeTone === 'rose' ? 'rgba(182, 74, 92, 0.4)' : 'rgba(214, 186, 122, 0.46)';
-  ctx.fillRect(-cardW * 0.18, -13, cardW * 0.36, 26);
-  ctx.restore();
+  // Pin the cardstock cleanly from ONE single top corner (alternating left/right, zero dark corner triangles)
+  const tone = polaroid.tapeTone === 'rose' ? 'rose' : 'gold';
+  const pinRight = mountStyle === 'tapeCorners' ? true : mountStyle === 'mounts' ? false : polaroid.tiltDeg >= 0;
+  const cornerSign = pinRight ? 1 : -1;
+  const pinX = cornerSign * (cardW * 0.5 - 26);
+  const pinY = -cardH * 0.5 + 24;
+  drawTornTapeStrip(ctx, pinX + cornerSign * 2, pinY - 6, Math.max(58, cardW * 0.2), 18, cornerSign * 0.72, tone);
+  drawBrassThumbtack(ctx, pinX, pinY, Math.max(10.5, cardW * 0.025));
 
   if (polaroid.caption) {
     ctx.textAlign = 'center';
@@ -810,7 +1160,7 @@ function createEndpaperTexture(maxAniso: number, isMobile: boolean): THREE.Canva
     ctx.lineWidth = 1.2 + (row % 3) * 0.6;
     ctx.beginPath();
     const baseY = row * (h / 24);
-    for (let x = 0; x <= w; x += 20) {''
+    for (let x = 0; x <= w; x += 20) {
       const y = baseY + Math.sin(x * 0.011 + row * 0.65) * 26 + Math.cos(x * 0.022 - row * 0.4) * 10;
       if (x === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
@@ -820,17 +1170,18 @@ function createEndpaperTexture(maxAniso: number, isMobile: boolean): THREE.Canva
   ctx.restore();
 
   drawGutterShadow(ctx, w, h, false);
+  drawArchivalMargins(ctx, w, h, {onLeft: true, dark: true, header: 'EX LIBRIS', folio: 'I'});
 
-ctx.textAlign = 'center';
-ctx.textBaseline = 'middle';
-ctx.fillStyle = 'rgba(228, 196, 128, 0.78)';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(228, 196, 128, 0.78)';
 
-// Scale font size dynamically based on screen width
-const fontSize = isMobile ? Math.min(44, w * 0.11) : 72;
-ctx.font = `italic 400 ${fontSize}px "Instrument Serif", Georgia, serif`;
+  // Scale font size dynamically based on screen width
+  const fontSize = isMobile ? Math.min(44, w * 0.11) : 72;
+  ctx.font = `italic 400 ${fontSize}px "Instrument Serif", Georgia, serif`;
 
-// Passing (w * 0.9) as maxWidth prevents edge clipping on narrow screens
-ctx.fillText('Mishelle Bonareri', w * 0.5, isMobile ? h * 0.5 : h * 0.45, w * 0.9);
+  // Passing (w * 0.9) as maxWidth prevents edge clipping on narrow screens
+  ctx.fillText('Mishelle Bonareri', w * 0.5, isMobile ? h * 0.5 : h * 0.45, w * 0.9);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -849,20 +1200,22 @@ function drawPortraitOpeningPage(
   ctx.fillRect(0, 0, w, h);
   drawPaperTooth(ctx, w, h, true);
   drawGutterShadow(ctx, w, h, true);
+  drawArchivalMargins(ctx, w, h, {onLeft: false, header: 'LOVE DIARY', folio: '01'});
 
   drawPolaroidPrint(
     ctx,
     img,
     w * 0.52,
-    h * 0.48,
-    510,
-    620,
+    h * 0.49,
+    496,
+    604,
     {url: '', caption: 'Kangu', date: '', tiltDeg: -1.8, tapeTone: 'gold'},
     46,
+    'mounts',
   );
 }
 
-/** Spread 2 Left (Leaf 1 Back): Blush-linen editorial typography — giant 365 */
+/** Spread 2 Left (Leaf 1 Back): Blush-linen editorial typography — giant 2027 */
 function createNumeralBlushTexture(maxAniso: number): THREE.CanvasTexture {
   const [c, ctx] = createCanvas(PAGE_TEX_W, PAGE_TEX_H);
   const w = PAGE_TEX_W;
@@ -872,6 +1225,7 @@ function createNumeralBlushTexture(maxAniso: number): THREE.CanvasTexture {
   ctx.fillRect(0, 0, w, h);
   drawPaperTooth(ctx, w, h, true);
   drawGutterShadow(ctx, w, h, false);
+  drawArchivalMargins(ctx, w, h, {onLeft: true, header: 'CHAPTER I', folio: '02'});
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -899,6 +1253,7 @@ function createInkWhisperTexture(maxAniso: number): THREE.CanvasTexture {
   ctx.fillRect(0, 0, w, h);
   drawPaperTooth(ctx, w, h, false);
   drawGutterShadow(ctx, w, h, true);
+  drawArchivalMargins(ctx, w, h, {onLeft: false, dark: true, header: 'OUR STORY', folio: '03'});
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -927,20 +1282,21 @@ function createLoveLetterPageTexture(maxAniso: number, isMobile: boolean): THREE
   ctx.fillRect(0, 0, w, h);
   drawPaperTooth(ctx, w, h, true);
   drawGutterShadow(ctx, w, h, false);
+  drawArchivalMargins(ctx, w, h, {onLeft: true, header: 'A LETTER', folio: '04'});
 
-  const marginX = 92;
+  const marginX = 94;
 
   if (!isMobile) {
     // Subtle printed book running head + rule
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(110, 26, 46, 0.56)';
     ctx.font = '400 15px "IBM Plex Mono", monospace';
-    ctx.fillText('A   L E T T E R', w * 0.48, 96);
+    ctx.fillText('A   L E T T E R', w * 0.48, 108);
     ctx.strokeStyle = 'rgba(110, 26, 46, 0.2)';
     ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.moveTo(w * 0.48 - 70, 120);
-    ctx.lineTo(w * 0.48 + 70, 120);
+    ctx.moveTo(w * 0.48 - 70, 132);
+    ctx.lineTo(w * 0.48 + 70, 132);
     ctx.stroke();
   }
 
@@ -997,6 +1353,7 @@ function createCrimsonRosePlateTexture(maxAniso: number, isMobile: boolean): THR
   ctx.fillRect(0, 0, w, h);
   drawPaperTooth(ctx, w, h, true);
   drawGutterShadow(ctx, w, h, false);
+  drawArchivalMargins(ctx, w, h, {onLeft: true, header: 'BOTANICAL PLATE', folio: '08'});
 
   drawCrimsonRose(ctx, w * 0.48, h * 0.44, 185, true);
   if (!isMobile) {
@@ -1009,11 +1366,12 @@ function createCrimsonRosePlateTexture(maxAniso: number, isMobile: boolean): THR
   return tex;
 }
 
-/** Clean cotton backing frame for video pages (doubles as friendly placeholder when no mp4 is present) */
+/** Clean cotton backing frame for video pages — physically pinned & mounted cardstock gate */
 function createVideoFrameTexture(
   filenameHint: string,
   caption: string,
   maxAniso: number,
+  folio = '05',
 ): THREE.CanvasTexture {
   const [c, ctx] = createCanvas(PAGE_TEX_W, PAGE_TEX_H);
   const w = PAGE_TEX_W;
@@ -1023,21 +1381,32 @@ function createVideoFrameTexture(
   ctx.fillRect(0, 0, w, h);
   drawPaperTooth(ctx, w, h, true);
   drawGutterShadow(ctx, w, h, true);
+  drawArchivalMargins(ctx, w, h, {onLeft: false, header: 'MOVING PICTURE', folio});
 
-  // Subtle recessed dark film gate for the video plane
+  // Subtle recessed dark film gate for the video plane (exact coordinates preserved for VideoTexture mesh!)
   const fw = 560;
   const fh = 720;
   const fx = (w - fw) * 0.5 + 8;
   const fy = (h - fh) * 0.5 - 24;
+  const cardX = fx - 20;
+  const cardY = fy - 20;
+  const cardW = fw + 40;
+  const cardH = fh + 92;
 
   ctx.save();
-  ctx.shadowColor = 'rgba(18, 10, 12, 0.22)';
-  ctx.shadowBlur = 24;
-  ctx.shadowOffsetY = 10;
+  ctx.shadowColor = 'rgba(18, 10, 12, 0.28)';
+  ctx.shadowBlur = 28;
+  ctx.shadowOffsetX = 4;
+  ctx.shadowOffsetY = 12;
   ctx.fillStyle = '#fefcf8';
-  drawRoundedRect(ctx, fx - 18, fy - 18, fw + 36, fh + 86, 4);
+  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 3);
   ctx.fill();
   ctx.restore();
+
+  ctx.strokeStyle = 'rgba(92, 66, 46, 0.22)';
+  ctx.lineWidth = 1.4;
+  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 3);
+  ctx.stroke();
 
   ctx.fillStyle = '#181417';
   ctx.fillRect(fx, fy, fw, fh);
@@ -1045,6 +1414,10 @@ function createVideoFrameTexture(
   ctx.strokeStyle = 'rgba(232, 198, 122, 0.28)';
   ctx.lineWidth = 1.4;
   ctx.strokeRect(fx + 18, fy + 18, fw - 36, fh - 36);
+
+  // Pin the video card cleanly from ONE single top-left corner (zero dark corner triangles)
+  drawTornTapeStrip(ctx, cardX + 28, cardY + 14, 96, 20, -0.72, 'gold');
+  drawBrassThumbtack(ctx, cardX + 26, cardY + 24, 13);
 
   // Quiet drop-in hint (covered completely once video plays)
   ctx.textAlign = 'center';
@@ -1059,7 +1432,7 @@ function createVideoFrameTexture(
   // Printed serif caption beneath frame
   ctx.fillStyle = '#2c2023';
   ctx.font = 'italic 500 32px "Cormorant", "Newsreader", Georgia, serif';
-  ctx.fillText(caption, w * 0.5 + 8, fy + fh + 34);
+  ctx.fillText(caption, w * 0.5 + 8, fy + fh + 38);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1079,6 +1452,7 @@ function drawSandSnapshotPage(
   ctx.fillRect(0, 0, w, h);
   drawPaperTooth(ctx, w, h, true);
   drawGutterShadow(ctx, w, h, false);
+  drawArchivalMargins(ctx, w, h, {onLeft: true, header: 'MOMENTS', folio: '06'});
 
   if (polaroid) {
     drawPolaroidPrint(
@@ -1086,10 +1460,11 @@ function drawSandSnapshotPage(
       img,
       w * 0.48,
       h * 0.46,
-      490,
-      560,
+      482,
+      552,
       {...polaroid, caption: '', tiltDeg: 2.2, tapeTone: 'rose'},
       36,
+      'tapeCorners',
     );
   }
 
@@ -1099,7 +1474,7 @@ function drawSandSnapshotPage(
   ctx.fillText('This smile ruins my plans.', w * 0.48, h * 0.84);
 }
 
-/** Spread 3 Right (Leaf 3 Front): Crisp cream cotton + staggered duo */
+/** Spread 3 Right (Leaf 3 Front): Crisp cream cotton + staggered pinned duo */
 function drawDuoSnapshotsPage(
   ctx: CanvasRenderingContext2D,
   p1: PassportPolaroid | undefined,
@@ -1113,6 +1488,7 @@ function drawDuoSnapshotsPage(
   ctx.fillRect(0, 0, w, h);
   drawPaperTooth(ctx, w, h, true);
   drawGutterShadow(ctx, w, h, true);
+  drawArchivalMargins(ctx, w, h, {onLeft: false, header: 'POLAROIDS', folio: '07'});
 
   if (p1) {
     drawPolaroidPrint(
@@ -1120,10 +1496,11 @@ function drawDuoSnapshotsPage(
       img1,
       w * 0.37,
       h * 0.34,
-      360,
-      430,
+      348,
+      416,
       {...p1, caption: 'CUTE😻🩷', tiltDeg: -4.2, tapeTone: 'gold'},
       34,
+      'pin',
     );
   }
   if (p2) {
@@ -1131,11 +1508,12 @@ function drawDuoSnapshotsPage(
       ctx,
       img2,
       w * 0.62,
-      h * 0.65,
-      360,
-      430,
+      h * 0.66,
+      348,
+      416,
       {...p2, caption: 'Najua unataka kusmile.😂', tiltDeg: 3.6, tapeTone: 'rose'},
       34,
+      'tapeCorners',
     );
   }
 }
@@ -1153,14 +1531,15 @@ function createWinePosterTexture(maxAniso: number): THREE.CanvasTexture {
   ctx.fillRect(0, 0, w, h);
   drawPaperTooth(ctx, w, h, false);
   drawGutterShadow(ctx, w, h, false);
+  drawArchivalMargins(ctx, w, h, {onLeft: true, dark: true, header: 'NOTE TO YOU', folio: '10'});
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#f8ecd6';
   ctx.font = 'italic 400 94px "Instrument Serif", Georgia, serif';
-  ctx.fillText('I-1-2-B', 88, h * 0.41);
-  ctx.fillText('D-1', 88, h * 0.51);
-  ctx.fillText('4-U.', 88, h * 0.61);
+  ctx.fillText('I-1-2-B', 96, h * 0.41);
+  ctx.fillText('D-1', 96, h * 0.51);
+  ctx.fillText('4-U.', 96, h * 0.61);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1180,6 +1559,7 @@ function drawParchmentFinalPhotoPage(
   ctx.fillRect(0, 0, w, h);
   drawPaperTooth(ctx, w, h, true);
   drawGutterShadow(ctx, w, h, true);
+  drawArchivalMargins(ctx, w, h, {onLeft: false, header: 'PORTRAIT', folio: '11'});
 
   if (polaroid) {
     drawPolaroidPrint(
@@ -1187,10 +1567,11 @@ function drawParchmentFinalPhotoPage(
       img,
       w * 0.52,
       h * 0.46,
-      465,
-      575,
+      456,
+      564,
       {...polaroid, caption: '', tiltDeg: 1.4, tapeTone: 'gold'},
       38,
+      'pin',
     );
   }
 
@@ -1210,6 +1591,7 @@ function createFinalWhisperLeftTexture(maxAniso: number, isMobile: boolean): THR
   ctx.fillRect(0, 0, w, h);
   drawPaperTooth(ctx, w, h, false);
   drawGutterShadow(ctx, w, h, false);
+  drawArchivalMargins(ctx, w, h, {onLeft: true, dark: true, header: 'FINAL WORD', folio: '12'});
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -1249,6 +1631,7 @@ function createBloodHeartLastPageTexture(maxAniso: number): THREE.CanvasTexture 
   ctx.fillRect(0, 0, w, h);
   drawPaperTooth(ctx, w, h, true);
   drawGutterShadow(ctx, w, h, true);
+  drawArchivalMargins(ctx, w, h, {onLeft: false, header: 'FINIS', folio: '13'});
 
   drawBloodHeart(ctx, w * 0.52, h * 0.47, 212, {showInitial: true, lightPaper: true});
 
@@ -1386,26 +1769,29 @@ export function createPassport3D(
     metalness: 0.04,
     transparent: true,
     opacity: 0,
-    depthWrite: true,
+    depthWrite: false,
   });
   allStdMats.push(matMaterial);
   const matPlane = new THREE.Mesh(matGeo, matMaterial);
   matPlane.position.set(0, 0, -4.1);
+  matPlane.visible = false;
+  matPlane.renderOrder = 3;
   cuttingMatGroup.add(matPlane);
 
   const shadowCanvas = document.createElement('canvas');
-  shadowCanvas.width = 256;
-  shadowCanvas.height = 256;
+  shadowCanvas.width = 512;
+  shadowCanvas.height = 512;
   const sctx = shadowCanvas.getContext('2d')!;
-  const sg = sctx.createRadialGradient(128, 128, 22, 128, 128, 124);
-  sg.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
-  sg.addColorStop(0.55, 'rgba(0, 0, 0, 0.32)');
+  const sg = sctx.createRadialGradient(256, 256, 46, 256, 256, 248);
+  sg.addColorStop(0, 'rgba(0, 0, 0, 0.92)');
+  sg.addColorStop(0.36, 'rgba(0, 0, 0, 0.72)');
+  sg.addColorStop(0.68, 'rgba(0, 0, 0, 0.34)');
   sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
   sctx.fillStyle = sg;
-  sctx.fillRect(0, 0, 256, 256);
+  sctx.fillRect(0, 0, 512, 512);
   const contactShadowTex = new THREE.CanvasTexture(shadowCanvas);
   allTextures.push(contactShadowTex);
-  const contactShadowGeo = new THREE.PlaneGeometry(9.6, 8.2);
+  const contactShadowGeo = new THREE.PlaneGeometry(16.5, 15.0);
   allGeos.push(contactShadowGeo);
   const contactShadowMat = new THREE.MeshBasicMaterial({
     map: contactShadowTex,
@@ -1415,7 +1801,9 @@ export function createPassport3D(
   });
   allBasicMats.push(contactShadowMat);
   const contactShadow = new THREE.Mesh(contactShadowGeo, contactShadowMat);
-  contactShadow.position.set(0, -0.15, -3.96);
+  contactShadow.position.set(0, -0.1, -3.98);
+  contactShadow.visible = false;
+  contactShadow.renderOrder = 4;
   cuttingMatGroup.add(contactShadow);
 
   // -------------------------------------------------------------------------
@@ -1501,15 +1889,31 @@ export function createPassport3D(
     opacity: 1,
   });
 
+  const pageEdgeHorizTex = createGildedEdgeTexture(maxAniso, false);
+  const pageEdgeVertTex = createGildedEdgeTexture(maxAniso, true);
+  allTextures.push(pageEdgeHorizTex, pageEdgeVertTex);
+
   const pageEdgeMat = new THREE.MeshStandardMaterial({
-    color: 0xeae0ce,
-    roughness: 0.92,
-    metalness: 0.0,
+    map: pageEdgeHorizTex,
+    roughness: 0.72,
+    metalness: 0.24,
+    envMap: studioEnv,
+    envMapIntensity: 0.9,
     transparent: true,
     opacity: 1,
   });
 
-  allStdMats.push(leatherBoardMat, spineWrapMat, brassMat, headbandMat, ribbonMat, pageEdgeMat);
+  const pageEdgeForeMat = new THREE.MeshStandardMaterial({
+    map: pageEdgeVertTex,
+    roughness: 0.72,
+    metalness: 0.24,
+    envMap: studioEnv,
+    envMapIntensity: 0.9,
+    transparent: true,
+    opacity: 1,
+  });
+
+  allStdMats.push(leatherBoardMat, spineWrapMat, brassMat, headbandMat, ribbonMat, pageEdgeMat, pageEdgeForeMat);
 
   // Seamless continuous rounded leather spine (closed state wraps seamlessly between boards)
   const closedSpineGeo = new THREE.CylinderGeometry(
@@ -1582,13 +1986,18 @@ export function createPassport3D(
   coverBoardGeo.translate(COVER_W * 0.5, 0, 0);
   allGeos.push(coverBoardGeo);
 
+  // Hinged Back Hardcover Leaf Pivot — allows closing ONLY the last page forward over the stack!
+  const backLeafPivot = new THREE.Group();
+  backLeafPivot.position.set(0, 0, BACK_BOARD_Z);
+  spineSlide.add(backLeafPivot);
+
   const backCoverGroup = new THREE.Group();
-  backCoverGroup.position.set(0, 0, BACK_BOARD_Z);
+  backCoverGroup.position.set(0, 0, 0);
   const backCoverMesh = new THREE.Mesh(coverBoardGeo, leatherBoardMat);
   backCoverGroup.add(backCoverMesh);
   addCornerCap(backCoverGroup, COVER_W - 0.012, COVER_H * 0.5 - 0.012, 1, 1);
   addCornerCap(backCoverGroup, COVER_W - 0.012, -COVER_H * 0.5 + 0.012, 1, -1);
-  spineSlide.add(backCoverGroup);
+  backLeafPivot.add(backCoverGroup);
 
   // Final Right Page (Inside Back Cover): Hand-drawn blood-shaded heart
   const backInsideTex = createBloodHeartLastPageTexture(maxAniso);
@@ -1604,8 +2013,8 @@ export function createPassport3D(
   });
   allBasicMats.push(backInsideMat);
   const backInsideMesh = new THREE.Mesh(backInsideGeo, backInsideMat);
-  backInsideMesh.position.set(0.01, 0, BACK_BOARD_Z + COVER_THICK * 0.5 + 0.003);
-  spineSlide.add(backInsideMesh);
+  backInsideMesh.position.set(0.01, 0, COVER_THICK * 0.5 + 0.003);
+  backLeafPivot.add(backInsideMesh);
 
   // Back Cover Exterior Leather Surface
   const backOutGeo = new THREE.PlaneGeometry(COVER_W - 0.02, COVER_H - 0.02);
@@ -1625,16 +2034,16 @@ export function createPassport3D(
   allStdMats.push(backOutMat);
   const backOutMesh = new THREE.Mesh(backOutGeo, backOutMat);
   backOutMesh.rotation.y = Math.PI;
-  backOutMesh.position.set(COVER_W - 0.01, 0, BACK_BOARD_Z - COVER_THICK * 0.5 - 0.002);
-  spineSlide.add(backOutMesh);
+  backOutMesh.position.set(COVER_W - 0.01, 0, -COVER_THICK * 0.5 - 0.002);
+  backLeafPivot.add(backOutMesh);
 
-  // REALISTIC OUTER FORE-EDGE / HEAD / TAIL PAPER THICKNESS STRIPS ONLY
+  // REALISTIC OUTER FORE-EDGE / HEAD / TAIL GILDED PAPER THICKNESS STRIPS
   // (No front-facing slab anywhere — mathematically IMPOSSIBLE to hide any page!)
   const edgeStripGeo = new THREE.PlaneGeometry(1, PAGE_H - 0.04);
   const tbEdgeGeo = new THREE.PlaneGeometry(PAGE_W - 0.02, 1);
   allGeos.push(edgeStripGeo, tbEdgeGeo);
 
-  const rightForeEdge = new THREE.Mesh(edgeStripGeo, pageEdgeMat);
+  const rightForeEdge = new THREE.Mesh(edgeStripGeo, pageEdgeForeMat);
   rightForeEdge.rotation.y = Math.PI * 0.5;
   rightForeEdge.position.set(PAGE_W + 0.005, 0, -0.075);
 
@@ -1646,7 +2055,7 @@ export function createPassport3D(
   rightBotEdge.rotation.x = Math.PI * 0.5;
   rightBotEdge.position.set(PAGE_W * 0.5, -PAGE_H * 0.5 + 0.015, -0.075);
 
-  const leftForeEdge = new THREE.Mesh(edgeStripGeo, pageEdgeMat);
+  const leftForeEdge = new THREE.Mesh(edgeStripGeo, pageEdgeForeMat);
   leftForeEdge.rotation.y = -Math.PI * 0.5;
   leftForeEdge.position.set(-PAGE_W - 0.005, 0, -0.075);
 
@@ -1693,7 +2102,7 @@ export function createPassport3D(
   duoTex.anisotropy = maxAniso;
 
   const rosePlateTex = createCrimsonRosePlateTexture(maxAniso, isMobile);
-  const video2FrameTex = createVideoFrameTexture('book-video-2.mp4', '💌Your waist is lethal.⚠️🙈', maxAniso);
+  const video2FrameTex = createVideoFrameTexture('book-video-2.mp4', '💌Your waist is lethal.⚠️🙈', maxAniso, '09');
   const winePosterTex = createWinePosterTexture(maxAniso);
 
   const [parchCanvas, parchCtx] = createCanvas(PAGE_TEX_W, PAGE_TEX_H);
@@ -1977,18 +2386,39 @@ export function createPassport3D(
   );
   allTextures.push(...wingTextures);
 
-  const wingGeo = new THREE.PlaneGeometry(0.42, 0.56);
-  wingGeo.translate(0.21, 0, 0);
-  const bodyGeo = new THREE.CylinderGeometry(0.015, 0.012, 0.34, 6);
-  const bodyMat = new THREE.MeshBasicMaterial({color: 0x1a090d, transparent: true, opacity: 1});
-  allGeos.push(wingGeo, bodyGeo);
-  allBasicMats.push(bodyMat);
+  const rightWingGeo = new THREE.PlaneGeometry(0.46, 0.58, 1, 1);
+  rightWingGeo.translate(0.23, 0, 0);
+  // Mirror left wing vertices + UVs directly so winding order stays valid (zero negative scale glitch!)
+  const leftWingGeo = new THREE.PlaneGeometry(0.46, 0.58, 1, 1);
+  leftWingGeo.translate(-0.23, 0, 0);
+  const lUv = leftWingGeo.attributes.uv as THREE.BufferAttribute;
+  for (let uIdx = 0; uIdx < lUv.count; uIdx++) {
+    lUv.setX(uIdx, 1 - lUv.getX(uIdx));
+  }
+  lUv.needsUpdate = true;
+
+  // Slim tapered body aligned along Y (head pointing +Y, abdomen -Y) + curved antennae
+  const bodyGeo = new THREE.CapsuleGeometry(0.013, 0.24, 4, 8);
+  const antLPoints = [
+    new THREE.Vector3(-0.006, 0.12, 0.005),
+    new THREE.Vector3(-0.032, 0.20, 0.018),
+    new THREE.Vector3(-0.056, 0.24, 0.034),
+  ];
+  const antRPoints = [
+    new THREE.Vector3(0.006, 0.12, 0.005),
+    new THREE.Vector3(0.032, 0.20, 0.018),
+    new THREE.Vector3(0.056, 0.24, 0.034),
+  ];
+  const antLGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(antLPoints), 8, 0.0032, 4, false);
+  const antRGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(antRPoints), 8, 0.0032, 4, false);
+  allGeos.push(rightWingGeo, leftWingGeo, bodyGeo, antLGeo, antRGeo);
 
   interface ButterflyActor {
     group: THREE.Group;
     leftWing: THREE.Mesh;
     rightWing: THREE.Mesh;
-    mat: THREE.MeshBasicMaterial;
+    wingMat: THREE.MeshBasicMaterial;
+    bodyMat: THREE.MeshBasicMaterial;
     x: number;
     y: number;
     z: number;
@@ -2006,27 +2436,41 @@ export function createPassport3D(
 
   const butterflies: ButterflyActor[] = Array.from({length: 7}, (_, i) => {
     const tex = wingTextures[i % wingTextures.length];
-    const mat = new THREE.MeshBasicMaterial({
+    const wingMat = new THREE.MeshBasicMaterial({
       map: tex,
       transparent: true,
       opacity: 0,
-      alphaTest: 0.04,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
-    allBasicMats.push(mat);
+    const bBodyMat = new THREE.MeshBasicMaterial({
+      color: 0x241016,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    allBasicMats.push(wingMat, bBodyMat);
 
     const g = new THREE.Group();
-    const thorax = new THREE.Mesh(bodyGeo, bodyMat);
+    g.renderOrder = 18;
+    const thorax = new THREE.Mesh(bodyGeo, bBodyMat);
+    thorax.renderOrder = 18;
     g.add(thorax);
 
-    const rWing = new THREE.Mesh(wingGeo, mat);
-    rWing.position.set(0.012, 0, 0);
+    const antL = new THREE.Mesh(antLGeo, bBodyMat);
+    antL.renderOrder = 18;
+    const antR = new THREE.Mesh(antRGeo, bBodyMat);
+    antR.renderOrder = 18;
+    g.add(antL, antR);
+
+    const rWing = new THREE.Mesh(rightWingGeo, wingMat);
+    rWing.position.set(0.011, 0.015, 0.004);
+    rWing.renderOrder = 18;
     g.add(rWing);
 
-    const lWing = new THREE.Mesh(wingGeo, mat);
-    lWing.position.set(-0.012, 0, 0);
-    lWing.scale.x = -1;
+    const lWing = new THREE.Mesh(leftWingGeo, wingMat);
+    lWing.position.set(-0.011, 0.015, 0.004);
+    lWing.renderOrder = 18;
     g.add(lWing);
 
     g.visible = false;
@@ -2036,7 +2480,8 @@ export function createPassport3D(
       group: g,
       leftWing: lWing,
       rightWing: rWing,
-      mat,
+      wingMat,
+      bodyMat: bBodyMat,
       x: 0,
       y: 0,
       z: 0,
@@ -2046,26 +2491,30 @@ export function createPassport3D(
       age: 0,
       delay: 0,
       maxLife: 6.5,
-      flapFreq: 16 + (i % 4) * 3.0,
+      flapFreq: 14 + (i % 4) * 2.6,
       wobblePhase: i * 1.15,
-      scale: 0.72 + (i % 3) * 0.2,
+      scale: 0.78 + (i % 3) * 0.18,
       active: false,
     };
   });
 
   const triggerButterflyBurst = () => {
     butterflies.forEach((b, idx) => {
-      const ang = -1.2 + (idx / butterflies.length) * Math.PI * 1.4;
-      b.x = -0.6 + (Math.random() - 0.5) * 0.6;
-      b.y = (Math.random() - 0.5) * 0.5;
-      b.z = 0.35 + (idx % 3) * 0.18;
-      b.vx = Math.cos(ang) * (0.65 + Math.random() * 0.6);
-      b.vy = 0.5 + Math.random() * 0.65;
-      b.vz = 0.15 + Math.random() * 0.4;
+      const spreadFrac = (idx / Math.max(1, butterflies.length - 1)) - 0.5;
+      const ang = -0.35 + spreadFrac * Math.PI * 0.92;
+      b.x = spreadFrac * 1.1 + (Math.random() - 0.5) * 0.3;
+      b.y = -0.15 + (Math.random() - 0.5) * 0.55;
+      // Spawn cleanly IN FRONT of the swinging cover/pages so nothing ever clips through paper!
+      b.z = 1.65 + (idx % 3) * 0.28;
+      b.vx = Math.sin(ang) * (0.72 + Math.random() * 0.52);
+      b.vy = 0.48 + Math.random() * 0.52;
+      b.vz = 0.12 + Math.random() * 0.24;
       b.age = 0;
-      b.delay = idx * 0.1;
+      b.delay = idx * 0.09;
       b.maxLife = 6.2 + Math.random() * 1.8;
       b.active = true;
+      b.wingMat.opacity = 0;
+      b.bodyMat.opacity = 0;
       b.group.visible = true;
     });
   };
@@ -2074,14 +2523,21 @@ export function createPassport3D(
   // 4. STATE, SEQUENTIAL CLOSING CHOREOGRAPHY, FLIP AUDIO & STABLE ORBIT
   // -------------------------------------------------------------------------
   const maxSpread = 7;
+  const maxPageStep = maxSpread * 2;
   let targetSpread = 0;
+  let focusSide: -1 | 0 | 1 = 0;
   let lastScrollSpread = -1;
+  let lastScrollPageStep = -1;
   const leafT = [0, 0, 0, 0, 0, 0, 0];
   const leafMovingSoundFired = [false, false, false, false, false, false, false];
 
-  // Explicit clamped YXZ Euler rotation (direct 1:1 follow, zero tumble/roll drift)
-  let targetYaw = HERO_YAW;
-  let targetPitch = HERO_PITCH;
+  // Explicit clamped YXZ Euler rotation: user drag offsets compose cleanly with hero 3/4 view & closing turn
+  let userYawOffset = 0;
+  let userPitchOffset = 0;
+  let targetClosingFold = 0;
+  let manualLastCoverClosed = false;
+  let currentClosingFold = 0;
+  let closingSoundPlayed = false;
   let currentYaw = HERO_YAW;
   let currentPitch = HERO_PITCH;
   let currentAlpha = 0;
@@ -2123,10 +2579,30 @@ export function createPassport3D(
     }
   };
 
+  const applyPageStep = (step: number) => {
+    const clamped = Math.max(0, Math.min(maxPageStep, Math.round(step)));
+    if (clamped === 0) {
+      focusSide = 0;
+      setSpread(0);
+    } else {
+      const nextSpread = Math.ceil(clamped / 2);
+      focusSide = clamped % 2 === 1 ? -1 : 1;
+      setSpread(nextSpread);
+    }
+  };
+
+  const getCurrentPageStep = (): number => {
+    if (targetSpread === 0) return 0;
+    return (targetSpread - 1) * 2 + (focusSide === 1 ? 2 : 1);
+  };
+
   const getClickableMeshes = () => [frontBoard, backCoverMesh, ...leafGroups];
 
+  let dropX = 0;
   let dropY = 0;
+  let dropZ = 0;
   let dropPitch = 0;
+  let dropYaw = 0;
   let dropRoll = 0;
   let dropScale = 1;
 
@@ -2144,13 +2620,13 @@ export function createPassport3D(
       }
       syncActiveVideos();
 
-      matMaterial.opacity = currentAlpha * 0.99;
-      contactShadowMat.opacity = currentAlpha * 0.92;
+      matMaterial.opacity = 0;
+      contactShadowMat.opacity = 0;
 
       for (const m of allBasicMats) {
         if (m === contactShadowMat) continue;
-        const isWing = butterflies.some((b) => b.mat === m);
-        if (!isWing) m.opacity = currentAlpha;
+        const isButterflyMat = butterflies.some((b) => b.wingMat === m || b.bodyMat === m);
+        if (!isButterflyMat) m.opacity = currentAlpha;
       }
       for (const m of allStdMats) {
         if (m === matMaterial) continue;
@@ -2158,8 +2634,28 @@ export function createPassport3D(
       }
     },
     setDropPose(offsetY: number, pitchOffset: number, rollOffset: number, scaleMul: number) {
+      dropX = 0;
       dropY = offsetY;
+      dropZ = 0;
       dropPitch = pitchOffset;
+      dropYaw = 0;
+      dropRoll = rollOffset;
+      dropScale = scaleMul;
+    },
+    setApproachPose(
+      offsetX: number,
+      offsetY: number,
+      offsetZ: number,
+      pitchOffset: number,
+      yawOffset: number,
+      rollOffset: number,
+      scaleMul: number,
+    ) {
+      dropX = offsetX;
+      dropY = offsetY;
+      dropZ = offsetZ;
+      dropPitch = pitchOffset;
+      dropYaw = yawOffset;
       dropRoll = rollOffset;
       dropScale = scaleMul;
     },
@@ -2167,29 +2663,72 @@ export function createPassport3D(
       const clamped = Math.max(0, Math.min(maxSpread, Math.round(spread)));
       if (clamped !== lastScrollSpread) {
         lastScrollSpread = clamped;
+        if (clamped < maxSpread) manualLastCoverClosed = false;
+        focusSide = clamped === 0 ? 0 : -1;
         setSpread(clamped);
       }
     },
+    setScrollPageStep(step: number) {
+      const clamped = Math.max(0, Math.min(maxPageStep, Math.round(step)));
+      if (clamped !== lastScrollPageStep) {
+        lastScrollPageStep = clamped;
+        lastScrollSpread = clamped === 0 ? 0 : Math.ceil(clamped / 2);
+        if (clamped < maxPageStep) manualLastCoverClosed = false;
+        applyPageStep(clamped);
+      }
+    },
+    setClosingFold(t: number) {
+      const clamped = Math.max(0, Math.min(1, t));
+      if (clamped > 0.08 && targetClosingFold <= 0.08 && !closingSoundPlayed && currentAlpha > 0.4) {
+        closingSoundPlayed = true;
+        playPageFlipSound('close');
+      } else if (clamped < 0.02 && !manualLastCoverClosed) {
+        closingSoundPlayed = false;
+      }
+      targetClosingFold = clamped;
+    },
+    getFocusSide: () => (targetSpread === 0 ? 0 : focusSide || -1),
     getOpenFactor() {
       return Math.min(1, leafT[0]);
     },
     getBookDimensions() {
-      return {coverW: COVER_W, coverH: COVER_H, openW: COVER_W * 2};
+      return {coverW: COVER_W, coverH: COVER_H, pageW: PAGE_W, openW: COVER_W * 2};
     },
     rotateBy(dx: number, dy: number) {
-      // Stable 1:1 follow: drag right->turn right, drag up->tilt up, zero runaway spin
-      targetYaw += dx * 0.006;
-      targetPitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, targetPitch + dy * 0.0055));
+      // Stable 1:1 follow: drag freely to inspect the 3D thickness, gilded page edges & spine
+      userYawOffset = Math.max(-1.1, Math.min(1.1, userYawOffset + dx * 0.0068));
+      userPitchOffset = Math.max(-MAX_PITCH - HERO_PITCH, Math.min(MAX_PITCH - HERO_PITCH, userPitchOffset + dy * 0.006));
     },
     resetRotation() {
-      targetYaw = HERO_YAW;
-      targetPitch = HERO_PITCH;
+      userYawOffset = 0;
+      userPitchOffset = 0;
     },
     flipNext() {
-      setSpread(targetSpread < maxSpread ? targetSpread + 1 : 0);
+      if (manualLastCoverClosed) {
+        manualLastCoverClosed = false;
+        closingSoundPlayed = false;
+        applyPageStep(0);
+        return;
+      }
+      const curStep = getCurrentPageStep();
+      if (curStep >= maxPageStep) {
+        // Fold ONLY the last cover page shut & rotate in 3D instead of slamming all pages back!
+        manualLastCoverClosed = true;
+        if (!closingSoundPlayed && currentAlpha > 0.4) {
+          closingSoundPlayed = true;
+          playPageFlipSound('close');
+        }
+        return;
+      }
+      applyPageStep(curStep + 1);
     },
     flipPrev() {
-      setSpread(Math.max(0, targetSpread - 1));
+      if (manualLastCoverClosed) {
+        manualLastCoverClosed = false;
+        closingSoundPlayed = false;
+        return;
+      }
+      applyPageStep(Math.max(0, getCurrentPageStep() - 1));
     },
     releaseButterflies() {
       triggerButterflyBurst();
@@ -2206,13 +2745,30 @@ export function createPassport3D(
       const hits = _raycaster.intersectObjects(getClickableMeshes(), true);
       if (hits.length === 0) return false;
 
-      const hitLocal = spineSlide.worldToLocal(hits[0].point.clone());
+      if (manualLastCoverClosed) {
+        manualLastCoverClosed = false;
+        closingSoundPlayed = false;
+        if (_ndc.x >= -0.05) {
+          applyPageStep(0);
+        }
+        return true;
+      }
+
       if (targetSpread === 0) {
-        setSpread(1);
-      } else if (hitLocal.x >= 0) {
-        setSpread(targetSpread < maxSpread ? targetSpread + 1 : 0);
+        applyPageStep(1);
+      } else if (_ndc.x >= -0.05) {
+        const curStep = getCurrentPageStep();
+        if (curStep >= maxPageStep) {
+          manualLastCoverClosed = true;
+          if (!closingSoundPlayed && currentAlpha > 0.4) {
+            closingSoundPlayed = true;
+            playPageFlipSound('close');
+          }
+        } else {
+          applyPageStep(curStep + 1);
+        }
       } else {
-        setSpread(targetSpread - 1);
+        applyPageStep(Math.max(0, getCurrentPageStep() - 1));
       }
       return true;
     },
@@ -2235,15 +2791,40 @@ export function createPassport3D(
     tick(dt: number, animClock: number, beatPulse: number) {
       if (!root.visible) return;
 
-      // Quiet breathing float + gentle satin ribbon sway (+ self-driven arrival drop offset)
-      root.position.y = dropY + Math.sin(animClock * 0.85) * 0.04;
+      // Quiet breathing float + full 3D approach translation bringing the book right up to the viewer
+      root.position.set(dropX, dropY + Math.sin(animClock * 0.85) * 0.04, dropZ);
       root.scale.setScalar(dropScale * (1 + beatPulse * 0.008));
       ribbonPivot.rotation.z = Math.sin(animClock * 1.25) * 0.075;
 
-      // Snappy, rock-solid direct-follow Euler damping (zero inertia fling or roll drift)
-      currentYaw = THREE.MathUtils.damp(currentYaw, targetYaw, 18, dt);
-      currentPitch = THREE.MathUtils.damp(currentPitch, targetPitch, 18, dt);
-      bookOrbitPivot.rotation.set(currentPitch + dropPitch, currentYaw, dropRoll);
+      // Smoothly animate closing ONLY the final back cover leaf forward over the resting left stack
+      const effectiveClosingTarget = manualLastCoverClosed ? 1 : targetClosingFold;
+      currentClosingFold = THREE.MathUtils.damp(currentClosingFold, effectiveClosingTarget, 6.2, dt);
+      if (Math.abs(currentClosingFold - effectiveClosingTarget) < 0.002) {
+        currentClosingFold = effectiveClosingTarget;
+      }
+      const closeEase = currentClosingFold * currentClosingFold * (3 - 2 * currentClosingFold);
+
+      // Pronounced 3D viewing bias: reveals length, width, AND gilded thickness/spine height at rest & open!
+      const openTiltFactor = Math.min(1, leafT[0]);
+      const sideBiasYaw = openTiltFactor > 0.1 ? (focusSide === -1 ? 0.14 : focusSide === 1 ? -0.14 : 0) : 0;
+      const baseYaw = THREE.MathUtils.lerp(HERO_YAW, 0.16 + sideBiasYaw, openTiltFactor);
+      const basePitch = THREE.MathUtils.lerp(HERO_PITCH, -0.26, openTiltFactor);
+
+      // During the last-page close fold, rotate the book smoothly into a dramatic 3/4 profile
+      // so the user watches ONLY the final page swing shut & reveal the gilded edges & leather cover!
+      const closingYaw = THREE.MathUtils.lerp(baseYaw + userYawOffset, 0.66, closeEase);
+      const closingPitch = THREE.MathUtils.lerp(basePitch + userPitchOffset, -0.36, closeEase);
+      const closingRoll = THREE.MathUtils.lerp(0, -0.075, closeEase);
+
+      currentYaw = THREE.MathUtils.damp(currentYaw, closingYaw, 10, dt);
+      currentPitch = THREE.MathUtils.damp(currentPitch, closingPitch, 10, dt);
+      bookOrbitPivot.rotation.set(currentPitch + dropPitch, currentYaw + dropYaw, dropRoll + closingRoll);
+
+      // Swing ONLY the final back cover + blood-heart page forward over the left stack
+      backLeafPivot.rotation.y = -closeEase * Math.PI;
+      const backArcLift = Math.sin(closeEase * Math.PI) * 0.28;
+      backLeafPivot.position.z =
+        THREE.MathUtils.lerp(BACK_BOARD_Z, FRONT_BOARD_CLOSED_Z + 0.012, closeEase) + backArcLift;
 
       // SEQUENTIAL PHYSICAL PAGE OPENING & CLOSING CHOREOGRAPHY
       // Inner pages close FIRST in reverse order; the hardcover closes LAST only once all inner pages sit flat!
@@ -2302,25 +2883,32 @@ export function createPassport3D(
       // Smooth spine centering tracks ACTUAL cover open factor leafT[0]
       // (so the book NEVER slides/flips before the last page has closed!)
       const openFactor = THREE.MathUtils.smoothstep(leafT[0], 0.02, 0.9);
-      spineSlide.position.x = -COVER_W * 0.5 * (1 - openFactor);
+      // Slide closed book cleanly back toward center as ONLY the back leaf shuts onto the left stack
+      const effectiveOpenCenter = openFactor * (1 - closeEase);
+      spineSlide.position.x = THREE.MathUtils.lerp(
+        -COVER_W * 0.5,
+        0,
+        openFactor,
+      ) + closeEase * COVER_W * 0.5;
+      void effectiveOpenCenter;
 
       // Seamless rounded spine <-> flat open spine bridge morph
-      const closedAmt = Math.max(0, 1 - openFactor);
+      const closedAmt = Math.max(0, Math.max(1 - openFactor, closeEase));
       closedSpine.visible = closedAmt > 0.04;
       closedSpine.scale.x = Math.max(0.05, closedAmt);
-      openBridge.visible = openFactor > 0.08;
-      openBridge.scale.z = THREE.MathUtils.lerp(0.25, 1.0, openFactor);
+      openBridge.visible = openFactor > 0.08 && closeEase < 0.7;
+      openBridge.scale.z = THREE.MathUtils.lerp(0.25, 1.0, openFactor * (1 - closeEase));
 
-      // Dynamic outer edge-only paper block thickness strips (zero face occlusion!)
+      // Dynamic outer edge-only gilded paper block thickness strips (zero face occlusion!)
       const flippedInner = leafT[1] + leafT[2] + leafT[3] + leafT[4] + leafT[5] + leafT[6];
       const rightCount = Math.max(0, 6 - flippedInner);
       const leftCount = Math.max(0, flippedInner);
 
-      const rightThick = Math.max(0.008, rightCount * 0.025);
+      const rightThick = Math.max(0.012, rightCount * 0.032);
       const rightCenterZ = -0.155 + rightThick * 0.5;
-      rightForeEdge.visible = rightCount > 0.08;
-      rightTopEdge.visible = rightCount > 0.08;
-      rightBotEdge.visible = rightCount > 0.08;
+      rightForeEdge.visible = rightCount > 0.08 && closeEase < 0.15;
+      rightTopEdge.visible = rightCount > 0.08 && closeEase < 0.15;
+      rightBotEdge.visible = rightCount > 0.08 && closeEase < 0.15;
       rightForeEdge.scale.x = rightThick;
       rightForeEdge.position.z = rightCenterZ;
       rightTopEdge.scale.y = rightThick;
@@ -2328,7 +2916,7 @@ export function createPassport3D(
       rightBotEdge.scale.y = rightThick;
       rightBotEdge.position.z = rightCenterZ;
 
-      const leftThick = Math.max(0.008, leftCount * 0.025);
+      const leftThick = Math.max(0.012, leftCount * 0.032);
       const leftCenterZ = -0.155 + leftThick * 0.5;
       leftForeEdge.visible = leftCount > 0.08;
       leftTopEdge.visible = leftCount > 0.08;
@@ -2340,12 +2928,13 @@ export function createPassport3D(
       leftBotEdge.scale.y = leftThick;
       leftBotEdge.position.z = leftCenterZ;
 
-      // Update 3D flapping butterflies (only active after cover opens)
+      // Update 3D flapping butterflies (only active after cover opens, cleanly in front of pages)
       for (const b of butterflies) {
         if (!b.active) continue;
         b.age += dt;
         if (b.age < b.delay) {
-          b.mat.opacity = 0;
+          b.wingMat.opacity = 0;
+          b.bodyMat.opacity = 0;
           continue;
         }
         const t = b.age - b.delay;
@@ -2355,26 +2944,34 @@ export function createPassport3D(
           continue;
         }
 
-        const swayX = Math.cos(t * 2.6 + b.wobblePhase) * 0.62;
-        const swayY = Math.sin(t * 3.4 + b.wobblePhase) * 0.3;
-        b.x += (b.vx * 0.44 + swayX) * dt;
-        b.y += (b.vy * 0.4 + swayY + 0.14) * dt;
-        b.z += (b.vz * 0.28 + Math.sin(t * 2.0 + b.wobblePhase) * 0.24) * dt;
+        const swayX = Math.cos(t * 2.4 + b.wobblePhase) * 0.52;
+        const swayY = Math.sin(t * 3.1 + b.wobblePhase) * 0.24;
+        const dvx = b.vx * 0.44 + swayX;
+        const dvy = b.vy * 0.36 + swayY + 0.14;
+        const dvz = b.vz * 0.22 + Math.sin(t * 1.9 + b.wobblePhase) * 0.16;
+        b.x += dvx * dt;
+        b.y += dvy * dt;
+        b.z += dvz * dt;
 
         let op = 1;
-        if (t < 0.35) op = t / 0.35;
-        else if (t > b.maxLife - 1.5) op = Math.max(0, (b.maxLife - t) / 1.5);
-        b.mat.opacity = op * currentAlpha;
+        if (t < 0.4) op = t / 0.4;
+        else if (t > b.maxLife - 1.6) op = Math.max(0, (b.maxLife - t) / 1.6);
+        const finalOp = op * currentAlpha;
+        b.wingMat.opacity = finalOp;
+        b.bodyMat.opacity = finalOp;
 
         b.group.position.set(b.x, b.y, b.z);
+        // Orient butterfly body smoothly forward along flight velocity while banking gently
+        const headingRoll = Math.atan2(-dvx, Math.max(0.25, dvy)) * 0.55;
         b.group.rotation.set(
-          0.35 + Math.cos(t * 2.4 + b.wobblePhase) * 0.2,
-          Math.sin(t * 1.8 + b.wobblePhase) * 0.5,
-          Math.sin(t * 2.6 + b.wobblePhase) * 0.38,
+          -0.28 + Math.cos(t * 2.2 + b.wobblePhase) * 0.16,
+          Math.sin(t * 1.6 + b.wobblePhase) * 0.32,
+          headingRoll + Math.sin(t * 2.4 + b.wobblePhase) * 0.18,
         );
         b.group.scale.setScalar(b.scale);
 
-        const flap = Math.sin(t * b.flapFreq + b.wobblePhase) * 1.02;
+        // Clean symmetrical dorsal flap (never inverting through the thorax!)
+        const flap = 0.28 + Math.sin(t * b.flapFreq + b.wobblePhase) * 0.86;
         b.rightWing.rotation.y = flap;
         b.leftWing.rotation.y = -flap;
       }

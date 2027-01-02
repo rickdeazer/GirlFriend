@@ -61,8 +61,9 @@ interface ShootingStar {
 interface HeartStar {
   ox: number;
   oy: number;
-  hx: number;
-  hy: number;
+  hx: number; // unit heart offset X
+  hy: number; // unit heart offset Y
+  ring: number; // 0 = outer luminous outline, 1 = inner halo sparks
   x: number;
   y: number;
   size: number;
@@ -83,12 +84,12 @@ function pad2(n: number): string {
 }
 
 /**
- * Unforgettable interactive Grand Finale section after the Poem:
- * - Full-bleed Canvas 2D twilight sky with rising paper lanterns & shooting stars
- * - Tap/click anywhere in the sky to release a glowing lantern carrying a sweet note
- * - "Light our sky" launches a rose-gold firework wave & glowing constellation heart (R ♥ M)
- * - Live elapsed counter ticking since ANNIVERSARY_DATE_ISO
- * - Wax-sealed closing keepsake letter she can crack open right on the page
+ * Grand Finale Twilight Stage:
+ * - Cohesive obsidian-to-plum living Canvas 2D twilight sky (no mismatched stock space photo)
+ * - Open sky window where 160+ stars converge into a connected constellation heart framing R ♥ M
+ * - Restrained, sculptural, shadow-free engraved brass trigger button
+ * - Architectural hairline chronometer monolith (no boxed cards or circular gauges)
+ * - Wax-sealed closing keepsake envelope & letter leading to the interactive 3D sculpted heart
  */
 export function createEndingFinale(callbacks: {
   onReplayTop: () => void;
@@ -112,56 +113,65 @@ export function createEndingFinale(callbacks: {
     (para) => `<p class="ending-letter-p">${escapeHtml(para)}</p>`,
   ).join('');
 
+  const arcButtonText = escapeHtml(env.ENDING_BUTTON_TEXT);
+
   section.innerHTML = `
     <canvas class="ending-sky-canvas" data-ending-canvas aria-hidden="true"></canvas>
     <div class="ending-sky-scrim" aria-hidden="true"></div>
 
     <div class="ending-stage-inner">
-      <!-- Bold Closing Promise Hero -->
-      <div class="ending-hero" data-ending-hero>
-        <span class="ending-eyebrow">${escapeHtml(env.ENDING_EYEBROW)}</span>
-        <span class="ending-hairline" aria-hidden="true"></span>
+      <!-- Open Twilight Sky Window where the star constellation heart forms clearly -->
+      <div class="ending-observatory-stage" data-ending-hero>
+        <div class="ending-constellation-window" data-heart-window aria-hidden="true">
+          <div class="ending-constellation-arc"></div>
+          <span class="ending-eyebrow">${escapeHtml(env.ENDING_EYEBROW)}</span>
+          <h2 class="ending-headline">
+            <strong class="ending-headline-lead">${escapeHtml(env.ENDING_HEADLINE_LEAD)}</strong>
+            <em class="ending-headline-accent">${escapeHtml(env.ENDING_HEADLINE_ACCENT)}</em>
+          </h2>
+          <span class="ending-window-prompt" data-window-prompt>Touch below to align the stars</span>
+        </div>
 
-        <h2 class="ending-headline">
-          <strong class="ending-headline-lead">${escapeHtml(env.ENDING_HEADLINE_LEAD)}</strong>
-          <em class="ending-headline-accent">${escapeHtml(env.ENDING_HEADLINE_ACCENT)}</em>
-        </h2>
+        <!-- Clean, restrained, shadow-free engraved brass plate trigger -->
+        <button type="button" class="ending-sky-btn" data-light-sky-btn aria-label="${arcButtonText}">
+          <span class="ending-btn-frame" aria-hidden="true"></span>
+          <span class="ending-btn-corner ending-btn-corner--l" aria-hidden="true"></span>
+          <span class="ending-btn-corner ending-btn-corner--r" aria-hidden="true"></span>
+          <span class="ending-btn-label">${arcButtonText}</span>
+        </button>
 
         <p class="ending-subtitle">${escapeHtml(env.ENDING_SUBTITLE)}</p>
-
-        <div class="ending-hero-actions">
-          <button type="button" class="ending-sky-btn" data-light-sky-btn>
-            <span>${escapeHtml(env.ENDING_BUTTON_TEXT)}</span>
-          </button>
-          <span class="ending-tap-cue">Tap anywhere to release a note</span>
-        </div>
       </div>
 
       ${
         hasValidTimer
           ? `
-        <div class="ending-timer-band" data-ending-timer aria-label="Time together">
+        <div class="ending-chronometer" data-ending-timer aria-label="Time together">
           <span class="ending-timer-label">${escapeHtml(env.ENDING_TIMER_LABEL)}</span>
-          <div class="ending-timer-row">
-            <div class="ending-timer-unit">
+          <div class="ending-chrono-strip">
+            <div class="ending-chrono-unit">
               <span class="ending-timer-num" data-t-days>00</span>
               <span class="ending-timer-unit-label">days</span>
             </div>
-            <span class="ending-timer-sep" aria-hidden="true">·</span>
-            <div class="ending-timer-unit">
+            <span class="ending-chrono-sep" aria-hidden="true"></span>
+            <div class="ending-chrono-unit">
               <span class="ending-timer-num" data-t-hours>00</span>
               <span class="ending-timer-unit-label">hours</span>
             </div>
-            <span class="ending-timer-sep" aria-hidden="true">·</span>
-            <div class="ending-timer-unit">
+            <span class="ending-chrono-sep" aria-hidden="true"></span>
+            <div class="ending-chrono-unit">
               <span class="ending-timer-num" data-t-mins>00</span>
               <span class="ending-timer-unit-label">minutes</span>
             </div>
-            <span class="ending-timer-sep" aria-hidden="true">·</span>
-            <div class="ending-timer-unit">
+            <span class="ending-chrono-sep" aria-hidden="true"></span>
+            <div class="ending-chrono-unit">
               <span class="ending-timer-num" data-t-secs>00</span>
               <span class="ending-timer-unit-label">seconds</span>
             </div>
+          </div>
+          <div class="ending-chrono-rule" aria-hidden="true">
+            <span class="ending-chrono-progress" data-chrono-progress></span>
+            <span class="ending-chrono-diamond" data-chrono-diamond></span>
           </div>
         </div>
       `
@@ -233,10 +243,8 @@ export function createEndingFinale(callbacks: {
               </defs>
 
               <g filter="url(#arrow-glow)">
-                <!-- Realistic layered tail fletching feathers -->
                 <path d="M18,54 C42,24 98,18 148,50 L118,56 L30,56 Z" fill="url(#arrow-feather-top)" />
                 <path d="M18,66 C42,96 98,102 148,70 L118,64 L30,64 Z" fill="url(#arrow-feather-top)" />
-                <!-- Individual feather barb slits -->
                 <g stroke="rgba(90, 12, 32, 0.55)" stroke-width="1.2">
                   <line x1="46" y1="34" x2="54" y2="54" />
                   <line x1="66" y1="28" x2="74" y2="54" />
@@ -248,22 +256,18 @@ export function createEndingFinale(callbacks: {
                   <line x1="110" y1="87" x2="116" y2="66" />
                 </g>
 
-                <!-- Burnished gold nock cap & wrapping rings -->
                 <rect x="8" y="53" width="14" height="14" rx="4" fill="url(#arrow-gold-grad)" />
                 <rect x="142" y="53" width="8" height="14" rx="2" fill="url(#arrow-gold-grad)" />
 
-                <!-- Hand-turned polished wooden arrow shaft -->
                 <rect x="16" y="55" width="714" height="10" rx="5" fill="url(#arrow-shaft-wood)" />
                 <line x1="20" y1="57.5" x2="722" y2="57.5" stroke="rgba(255, 232, 200, 0.42)" stroke-width="1.5" />
 
-                <!-- Crimson silk banner tied cleanly onto the shaft bearing I LOVE YOU MISH -->
                 <path
                   d="M174,36 L658,36 C672,36 672,84 658,84 L174,84 C162,84 162,36 174,36 Z"
                   fill="url(#arrow-banner-silk)"
                   stroke="url(#arrow-gold-grad)"
                   stroke-width="2"
                 />
-                <!-- Ribbon tie rings -->
                 <rect x="166" y="51" width="10" height="18" rx="3" fill="url(#arrow-gold-grad)" />
                 <rect x="656" y="51" width="10" height="18" rx="3" fill="url(#arrow-gold-grad)" />
 
@@ -279,10 +283,8 @@ export function createEndingFinale(callbacks: {
                   letter-spacing="5"
                 >I Rick</text>
 
-                <!-- Gold ferrule collar joining shaft to sculpted arrowhead -->
                 <rect x="716" y="51" width="18" height="18" rx="3" fill="url(#arrow-gold-grad)" />
 
-                <!-- Razor-sculpted crimson & champagne-gold broadhead arrowhead -->
                 <path d="M726,60 L712,26 L806,60 L712,94 Z" fill="url(#arrow-blade-grad)" stroke="#fff4c4" stroke-width="1.4" />
                 <path d="M726,60 L806,60 L716,44 Z" fill="rgba(255, 252, 240, 0.32)" />
                 <line x1="726" y1="60" x2="806" y2="60" stroke="#fffbeb" stroke-width="1.2" opacity="0.7" />
@@ -298,7 +300,8 @@ export function createEndingFinale(callbacks: {
       <!-- Quiet Editorial Footer Navigation -->
       <footer class="ending-footer">
         <div class="ending-footer-links">
-          <button type="button" class="ending-text-btn" data-jump-book></button>OPEN LOVE DIARY<span class="ending-footer-dot" aria-hidden="true">·</span>
+          <button type="button" class="ending-text-btn" data-jump-book>OPEN LOVE DIARY</button>
+          <span class="ending-footer-dot" aria-hidden="true">·</span>
           <button type="button" class="ending-text-btn" data-replay-top>NKWENCHETE! 💕🙈 &uarr;</button>
         </div>
         <div class="ending-cuboid-stage" aria-label="In love with a counselling psychologist. Made with love by Rick. Visit Rick at rickdeazer.com.">
@@ -350,8 +353,12 @@ export function createEndingFinale(callbacks: {
     drawInkKnot(c, w * 0.5, h * 0.5, 38, true);
   });
 
-  // Wire buttons
+  // Wire elements
   const lightSkyBtn = section.querySelector('[data-light-sky-btn]') as HTMLButtonElement;
+  const heartWindowEl = section.querySelector('[data-heart-window]') as HTMLElement | null;
+  const windowPromptEl = section.querySelector('[data-window-prompt]') as HTMLElement | null;
+  const chronoProgressEl = section.querySelector('[data-chrono-progress]') as HTMLElement | null;
+  const chronoDiamondEl = section.querySelector('[data-chrono-diamond]') as HTMLElement | null;
   const envelopeBtn = section.querySelector('[data-envelope-btn]') as HTMLButtonElement;
   const letterCard = section.querySelector('[data-letter-card]') as HTMLElement;
   const jumpBookBtn = section.querySelector('[data-jump-book]') as HTMLButtonElement;
@@ -424,10 +431,7 @@ export function createEndingFinale(callbacks: {
         }
       }
       if (heartHint) {
-        heartHint.textContent =
-          idx < 2
-            ? ''
-            : '';
+        heartHint.textContent = '';
       }
     },
     onReset: () => {
@@ -482,6 +486,24 @@ export function createEndingFinale(callbacks: {
   let timeSec = 0;
   let lastTimerUpdate = 0;
   let lastBeatSpark = 0;
+  let heartCenterX = cw * 0.5;
+  let heartCenterY = 230;
+  let heartScale = 9.5;
+
+  const measureHeartAnchor = () => {
+    const secRect = section.getBoundingClientRect();
+    if (heartWindowEl && secRect.width > 0) {
+      const winRect = heartWindowEl.getBoundingClientRect();
+      heartCenterX = winRect.left - secRect.left + winRect.width * 0.5;
+      heartCenterY = winRect.top - secRect.top + winRect.height * 0.48;
+      heartScale = Math.min(winRect.width * 0.025, winRect.height * 0.0285, 11.4);
+      heartScale = Math.max(6.4, heartScale);
+    } else {
+      heartCenterX = cw * 0.5;
+      heartCenterY = Math.min(ch * 0.16, 235);
+      heartScale = Math.min(cw * 0.017, 11.2);
+    }
+  };
 
   const rebuildStarsAndHeart = () => {
     const rect = section.getBoundingClientRect();
@@ -495,12 +517,12 @@ export function createEndingFinale(callbacks: {
     if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     stars.length = 0;
-    const starCount = prefersReducedMotion ? 70 : Math.min(180, Math.round((cw * ch) / 9000));
+    const starCount = prefersReducedMotion ? 60 : Math.min(165, Math.round((cw * ch) / 10000));
     for (let i = 0; i < starCount; i++) {
       stars.push({
         x: Math.random() * cw,
         y: Math.random() * ch,
-        r: 0.65 + Math.random() * 1.6,
+        r: 0.65 + Math.random() * 1.5,
         baseAlpha: 0.25 + Math.random() * 0.65,
         phase: Math.random() * Math.PI * 2,
         speed: 0.8 + Math.random() * 1.8,
@@ -508,35 +530,61 @@ export function createEndingFinale(callbacks: {
       });
     }
 
-    // Build heart constellation points positioned gracefully above the hero copy
+    measureHeartAnchor();
+
+    // Build crisp double-ring heart constellation (outer traced line + shimmering halo)
     heartStars = [];
-    const count = prefersReducedMotion ? 60 : 120;
-    const scale = Math.min(cw * 0.0155, 13.5, ch * 0.013);
-    const centerX = cw * 0.5;
-    const centerY = Math.min(ch * 0.24, 290);
+    const outerCount = prefersReducedMotion ? 56 : 112;
+    const innerCount = prefersReducedMotion ? 24 : 52;
     const palette = ['#fde68a', '#fda4af', '#fb7185', '#fff7ed', '#f9a8d4'];
 
-    for (let i = 0; i < count; i++) {
-      const t = (i / count) * Math.PI * 2;
-      const jitter = (Math.random() - 0.5) * 1.1;
-      const hx = 16 * Math.pow(Math.sin(t), 3) + jitter;
+    for (let i = 0; i < outerCount; i++) {
+      const t = (i / outerCount) * Math.PI * 2;
+      const hx = 16 * Math.pow(Math.sin(t), 3);
       const hy = -(
         13 * Math.cos(t) -
         5 * Math.cos(2 * t) -
         2 * Math.cos(3 * t) -
         Math.cos(4 * t)
-      ) + jitter;
+      );
       const ox = Math.random() * cw;
-      const oy = Math.random() * (ch * 0.55);
+      const oy = Math.random() * Math.min(ch * 0.48, 580);
       heartStars.push({
         ox,
         oy,
-        hx: centerX + hx * scale,
-        hy: centerY + hy * scale,
+        hx,
+        hy,
+        ring: 0,
         x: ox,
         y: oy,
-        size: 1.4 + Math.random() * 2.1,
+        size: 1.55 + (i % 3) * 0.55,
         color: palette[i % palette.length],
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+
+    for (let i = 0; i < innerCount; i++) {
+      const t = Math.random() * Math.PI * 2;
+      const r = 0.72 + Math.random() * 0.42;
+      const hx = 16 * Math.pow(Math.sin(t), 3) * r;
+      const hy = -(
+        13 * Math.cos(t) -
+        5 * Math.cos(2 * t) -
+        2 * Math.cos(3 * t) -
+        Math.cos(4 * t)
+      ) * r;
+      const ox = Math.random() * cw;
+      const oy = Math.random() * Math.min(ch * 0.48, 580);
+      heartStars.push({
+        ox,
+        oy,
+        hx,
+        hy,
+        ring: 1,
+        x: ox,
+        y: oy,
+        size: 1.0 + Math.random() * 1.4,
+        color: palette[(i + 2) % palette.length],
         phase: Math.random() * Math.PI * 2,
       });
     }
@@ -593,23 +641,27 @@ export function createEndingFinale(callbacks: {
   };
 
   const triggerGrandLightShow = () => {
-    constellationTimer = 7.5;
-    const heroY = Math.min(ch * 0.24, 290);
+    measureHeartAnchor();
+    constellationTimer = 10.5;
 
-    // Three staggered rose-gold fireworks framing the heart constellation
-    spawnFirework(cw * 0.5, heroY, 64);
-    window.setTimeout(() => spawnFirework(cw * 0.28, heroY + 42, 46), 240);
-    window.setTimeout(() => spawnFirework(cw * 0.72, heroY + 26, 46), 460);
+    // Three staggered rose-gold fireworks framing the newly formed constellation heart
+    spawnFirework(heartCenterX, heartCenterY, 72);
+    window.setTimeout(() => spawnFirework(heartCenterX - heartScale * 13, heartCenterY - 12, 48), 220);
+    window.setTimeout(() => spawnFirework(heartCenterX + heartScale * 13, heartCenterY - 6, 48), 440);
 
     // Release a graceful wave of rising lanterns carrying whispered notes
     for (let i = 0; i < 12; i++) {
       const lx = cw * (0.1 + Math.random() * 0.8);
-      const ly = ch * (0.58 + Math.random() * 0.34);
+      const ly = Math.min(ch * 0.54, heartCenterY + 380) + Math.random() * 220;
       spawnLantern(lx, ly, true, i < 2);
     }
 
     lightSkyBtn.classList.add('is-lit');
-    window.setTimeout(() => lightSkyBtn.classList.remove('is-lit'), 1200);
+    heartWindowEl?.classList.add('is-aligned');
+    if (windowPromptEl) {
+      windowPromptEl.textContent = 'Stars aligned for us';
+    }
+    window.setTimeout(() => lightSkyBtn.classList.remove('is-lit'), 1600);
   };
 
   lightSkyBtn.addEventListener('click', (e) => {
@@ -677,6 +729,9 @@ export function createEndingFinale(callbacks: {
     tHours.textContent = pad2(hours);
     tMins.textContent = pad2(mins);
     tSecs.textContent = pad2(secs);
+    const secPct = ((secs / 59) * 100).toFixed(2);
+    if (chronoProgressEl) chronoProgressEl.style.width = `${secPct}%`;
+    if (chronoDiamondEl) chronoDiamondEl.style.left = `${secPct}%`;
   };
   updateTimer();
 
@@ -696,7 +751,6 @@ export function createEndingFinale(callbacks: {
     ctx.save();
     ctx.globalAlpha = l.alpha;
 
-    // Soft outer halo
     const halo = ctx.createRadialGradient(swayX, l.y, 1, swayX, l.y, l.size * 2.9);
     halo.addColorStop(0, colors.glow);
     halo.addColorStop(1, 'rgba(0,0,0,0)');
@@ -705,7 +759,6 @@ export function createEndingFinale(callbacks: {
     ctx.arc(swayX, l.y, l.size * 2.9, 0, Math.PI * 2);
     ctx.fill();
 
-    // Glowing paper lantern silhouette
     const bodyGrad = ctx.createLinearGradient(swayX, l.y - h * 0.5, swayX, l.y + h * 0.5);
     bodyGrad.addColorStop(0, colors.top);
     bodyGrad.addColorStop(1, colors.bottom);
@@ -718,13 +771,11 @@ export function createEndingFinale(callbacks: {
     ctx.closePath();
     ctx.fill();
 
-    // Tiny flame base
     ctx.fillStyle = '#fffbeb';
     ctx.beginPath();
     ctx.ellipse(swayX, l.y + h * 0.48, w * 0.16, w * 0.1, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Whispered floating note beside tapped lanterns
     if (l.note) {
       ctx.font = 'italic 500 17px "Cormorant", Georgia, serif';
       ctx.textAlign = 'center';
@@ -751,27 +802,24 @@ export function createEndingFinale(callbacks: {
 
       timeSec += dt;
 
-      // Subtle beat-synced sky sparkle when song is actively playing
       if (!prefersReducedMotion && sample.isPlaying && sample.beatPulse > 0.72 && now - lastBeatSpark > 950) {
         lastBeatSpark = now;
         spawnLantern(cw * (0.08 + Math.random() * 0.84), ch + 20, false, false);
       }
 
-      // Smooth ambient lantern release
       ambientLanternTimer -= dt;
       if (ambientLanternTimer <= 0) {
         ambientLanternTimer = prefersReducedMotion ? 3.8 : 1.7 + Math.random() * 1.4;
         spawnLantern(cw * (0.06 + Math.random() * 0.88), ch + 24, false, false);
       }
 
-      // Shooting stars
       if (!prefersReducedMotion) {
         shootingCooldown -= dt;
         if (shootingCooldown <= 0) {
           shootingCooldown = 4.2 + Math.random() * 5.2;
           shootingStars.push({
             x: Math.random() * cw * 0.65,
-            y: Math.random() * ch * 0.28,
+            y: Math.random() * ch * 0.24,
             vx: 380 + Math.random() * 200,
             vy: 140 + Math.random() * 110,
             len: 90 + Math.random() * 75,
@@ -781,36 +829,69 @@ export function createEndingFinale(callbacks: {
         }
       }
 
-      // Update heart constellation energy
+      // Update constellation heart energy & aligned UI state
       if (constellationTimer > 0) {
         constellationTimer = Math.max(0, constellationTimer - dt);
-        constellationEnergy += (1 - constellationEnergy) * (1 - Math.exp(-3.2 * dt));
+        constellationEnergy += (1 - constellationEnergy) * (1 - Math.exp(-3.1 * dt));
       } else {
-        constellationEnergy += (0 - constellationEnergy) * (1 - Math.exp(-1.1 * dt));
+        constellationEnergy += (0 - constellationEnergy) * (1 - Math.exp(-0.9 * dt));
+        if (constellationEnergy < 0.08) {
+          heartWindowEl?.classList.remove('is-aligned');
+          if (windowPromptEl) {
+            windowPromptEl.textContent = 'Touch below to align the stars';
+          }
+        }
       }
 
-      // Clear & paint deep velvety aurora horizon
-      ctx.clearRect(0, 0, cw, ch);
+      // Rich cohesive obsidian-to-plum-crimson velvet twilight sky matching the 3D sculpted heart below
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, ch);
+      skyGrad.addColorStop(0, '#04040a');
+      skyGrad.addColorStop(0.28, '#0b0612');
+      skyGrad.addColorStop(0.62, '#170816');
+      skyGrad.addColorStop(0.86, '#12050d');
+      skyGrad.addColorStop(1, '#050307');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, cw, ch);
 
-      const auroraY = ch * 0.26;
-      const auroraGrad = ctx.createRadialGradient(cw * 0.5, auroraY, 20, cw * 0.5, auroraY, Math.max(cw, ch) * 0.62);
-      auroraGrad.addColorStop(0, `rgba(182, 28, 66, ${(0.18 + constellationEnergy * 0.14 + sample.beatPulse * 0.06).toFixed(3)})`);
-      auroraGrad.addColorStop(0.45, 'rgba(38, 28, 78, 0.16)');
-      auroraGrad.addColorStop(1, 'rgba(6, 5, 14, 0)');
+      // Subtle living rose-amber twilight bloom centered around the open sky heart window
+      measureHeartAnchor();
+      const auroraGrad = ctx.createRadialGradient(
+        heartCenterX,
+        heartCenterY,
+        18,
+        heartCenterX,
+        heartCenterY,
+        Math.max(cw * 0.48, heartScale * 38),
+      );
+      auroraGrad.addColorStop(
+        0,
+        `rgba(190, 24, 60, ${(0.12 + constellationEnergy * 0.32 + sample.beatPulse * 0.05).toFixed(3)})`,
+      );
+      auroraGrad.addColorStop(0.45, `rgba(110, 32, 74, ${(0.08 + constellationEnergy * 0.1).toFixed(3)})`);
+      auroraGrad.addColorStop(1, 'rgba(6, 4, 10, 0)');
       ctx.fillStyle = auroraGrad;
       ctx.fillRect(0, 0, cw, ch);
 
-      const horizonGlow = ctx.createLinearGradient(0, ch * 0.66, 0, ch);
-      horizonGlow.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      horizonGlow.addColorStop(1, 'rgba(136, 19, 55, 0.26)');
-      ctx.fillStyle = horizonGlow;
-      ctx.fillRect(0, ch * 0.66, cw, ch * 0.34);
+      // Warm distant dusk band hugging the lower stage horizon
+      const duskGrad = ctx.createRadialGradient(
+        cw * 0.5,
+        ch * 0.72,
+        40,
+        cw * 0.5,
+        ch * 0.72,
+        cw * 0.72,
+      );
+      duskGrad.addColorStop(0, `rgba(168, 42, 72, ${(0.14 + sample.beatPulse * 0.03).toFixed(3)})`);
+      duskGrad.addColorStop(0.55, 'rgba(84, 24, 52, 0.06)');
+      duskGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = duskGrad;
+      ctx.fillRect(0, 0, cw, ch);
 
-      // Stars
+      // Twinkling background stars
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
-        const tw = 0.55 + 0.45 * Math.sin(timeSec * s.speed + s.phase);
-        ctx.globalAlpha = s.baseAlpha * tw;
+        const tw = 0.5 + 0.5 * Math.sin(timeSec * s.speed + s.phase);
+        ctx.globalAlpha = s.baseAlpha * tw * (1 - constellationEnergy * 0.35);
         ctx.fillStyle = s.color;
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
@@ -818,34 +899,69 @@ export function createEndingFinale(callbacks: {
       }
       ctx.globalAlpha = 1;
 
-      // Constellation heart formation (when "Light our sky" is pressed)
-      if (constellationEnergy > 0.02) {
-        const heartCenterX = cw * 0.5;
-        const heartCenterY = Math.min(ch * 0.24, 290);
+      // Connected Constellation Heart Formation (clearly centered in the open sky window above the astrolabe)
+      if (constellationEnergy > 0.015) {
+        const ease = 1 - Math.pow(1 - constellationEnergy, 2.2);
+        const pulse = 1 + Math.sin(timeSec * 3.4) * 0.032 + sample.beatPulse * 0.035;
+        const curScale = heartScale * pulse;
 
+        // First compute exact live positions for every star in the heart
+        let firstOuterX = 0;
+        let firstOuterY = 0;
+        ctx.save();
+        ctx.beginPath();
+        let outerStarted = false;
         for (let i = 0; i < heartStars.length; i++) {
           const hs = heartStars[i];
-          const ease = constellationEnergy;
-          hs.x = hs.ox + (hs.hx - hs.ox) * ease;
-          hs.y = hs.oy + (hs.hy - hs.oy) * ease + Math.sin(timeSec * 1.4 + hs.phase) * 2.5 * ease;
+          const tx = heartCenterX + hs.hx * curScale;
+          const ty = heartCenterY + hs.hy * curScale;
+          hs.x = hs.ox + (tx - hs.ox) * ease;
+          hs.y = hs.oy + (ty - hs.oy) * ease + Math.sin(timeSec * 1.6 + hs.phase) * 1.8 * ease;
 
-          ctx.globalAlpha = (0.35 + 0.65 * ease) * (0.7 + 0.3 * Math.sin(timeSec * 3.1 + hs.phase));
+          if (hs.ring === 0) {
+            if (!outerStarted) {
+              ctx.moveTo(hs.x, hs.y);
+              firstOuterX = hs.x;
+              firstOuterY = hs.y;
+              outerStarted = true;
+            } else {
+              ctx.lineTo(hs.x, hs.y);
+            }
+          }
+        }
+        if (outerStarted) {
+          ctx.lineTo(firstOuterX, firstOuterY);
+          ctx.strokeStyle = `rgba(253, 212, 168, ${(ease * 0.52).toFixed(3)})`;
+          ctx.lineWidth = 1.35;
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(251, 113, 133, ${(ease * 0.28).toFixed(3)})`;
+          ctx.lineWidth = 4.2;
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Draw shimmering constellation star nodes
+        for (let i = 0; i < heartStars.length; i++) {
+          const hs = heartStars[i];
+          const tw = 0.68 + 0.32 * Math.sin(timeSec * 3.6 + hs.phase);
+          ctx.globalAlpha = Math.min(1, (0.3 + 0.7 * ease) * tw);
           ctx.fillStyle = hs.color;
           ctx.beginPath();
-          ctx.arc(hs.x, hs.y, hs.size * (0.85 + sample.beatPulse * 0.3), 0, Math.PI * 2);
+          ctx.arc(hs.x, hs.y, hs.size * (0.9 + sample.beatPulse * 0.28), 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Initials glowing at center of constellation heart
+        // Crisp luminous initials monogram inside the formed heart
         ctx.save();
-        ctx.globalAlpha = Math.max(0, (constellationEnergy - 0.35) / 0.65) * 0.94;
-        ctx.font = `italic 500 ${Math.round(Math.min(44, Math.max(24, cw * 0.042)))}px "Cormorant", Georgia, serif`;
+        ctx.globalAlpha = Math.max(0, (constellationEnergy - 0.28) / 0.72) * 0.96;
+        ctx.font = `italic 600 ${Math.round(Math.min(48, Math.max(26, curScale * 3.6)))}px "Cormorant", Georgia, serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.shadowColor = 'rgba(251, 113, 133, 0.78)';
-        ctx.shadowBlur = 22;
-        ctx.fillStyle = '#fffaf2';
-        ctx.fillText(env.INITIALS_MONOGRAM, heartCenterX, heartCenterY);
+        ctx.shadowColor = 'rgba(251, 113, 133, 0.9)';
+        ctx.shadowBlur = 24;
+        ctx.fillStyle = '#fff9ec';
+        ctx.fillText(env.INITIALS_MONOGRAM, heartCenterX, heartCenterY + curScale * 0.4);
         ctx.restore();
         ctx.globalAlpha = 1;
       }
@@ -913,6 +1029,7 @@ export function createEndingFinale(callbacks: {
         ctx.fill();
       }
       ctx.globalAlpha = 1;
+
       const heartRect = heartMount.getBoundingClientRect();
       const heartVisible =
         heartRect.top < window.innerHeight * 1.15 && heartRect.bottom > -120;

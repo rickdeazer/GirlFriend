@@ -1,4 +1,5 @@
 import {drawBloodHeart, drawCrimsonCrescent, drawCrimsonRose, drawInkKnot} from '../art/crimsonInkArt.ts';
+import poemGardenBgUrl from '../assets/images/poem_garden_bg_1798878209394.jpg';
 import type {WaveformSample} from '../audio/waveformEngine.ts';
 import {getAppEnv} from '../config/appEnv.ts';
 import {MEDIA} from '../config/media.ts';
@@ -65,55 +66,214 @@ export function createPoemSection(): PoemSectionController {
   section.setAttribute('data-poem-section', '');
   section.setAttribute('aria-label', env.POEM_TITLE || 'Poem');
 
-  // Hand-cut deckled CRIMSON RED torn paper top edge overlapping the closing cube
-  const tornEdge = document.createElement('div');
-  tornEdge.className = 'poem-torn-edge';
-  tornEdge.setAttribute('aria-hidden', 'true');
-  tornEdge.innerHTML = `
-    <svg viewBox="0 0 1440 120" preserveAspectRatio="none" focusable="false">
+  // Artistic botanical garland of layered crimson roses & gold-veined vines crowning the poem
+  const roseBorder = document.createElement('div');
+  roseBorder.className = 'poem-rose-border';
+  roseBorder.setAttribute('aria-hidden', 'true');
+  const buildRoseSvg = (cx: number, cy: number, s: number, rot: number, tint: 'deep' | 'crimson' | 'blush'): string => {
+    const outerId = tint === 'deep' ? 'rose-pet-deep' : tint === 'blush' ? 'rose-pet-blush' : 'rose-pet-crim';
+    const innerId = tint === 'blush' ? 'rose-pet-crim' : 'rose-pet-core';
+    return `
+      <g transform="translate(${cx} ${cy}) rotate(${rot}) scale(${s})">
+        <g fill="url(#${outerId})" stroke="rgba(54,8,18,0.38)" stroke-width="0.7">
+          <path d="M0,-32 C16,-36 30,-20 26,-4 C18,6 6,6 0,2 C-6,6 -18,6 -26,-4 C-30,-20 -16,-36 0,-32 Z" />
+          <path d="M30,-10 C38,4 28,24 10,26 C-2,20 -4,8 2,0 C10,-8 22,-14 30,-10 Z" />
+          <path d="M-30,-10 C-38,4 -28,24 -10,26 C2,20 4,8 -2,0 C-10,-8 -22,-14 -30,-10 Z" />
+          <path d="M-14,24 C-2,36 16,34 22,18 C16,8 4,6 -2,10 C-8,12 -14,18 -14,24 Z" />
+        </g>
+        <g fill="url(#rose-pet-mid)" stroke="rgba(255,214,208,0.36)" stroke-width="0.6">
+          <path d="M0,-22 C12,-24 20,-12 16,0 C10,8 -4,8 -10,0 C-16,-10 -12,-24 0,-22 Z" />
+          <path d="M18,-2 C22,10 12,20 -2,18 C-10,14 -10,2 -2,-4 C6,-8 14,-6 18,-2 Z" />
+          <path d="M-18,-2 C-22,10 -12,20 2,18 C10,14 10,2 -2,-4 C-6,-8 -14,-6 -18,-2 Z" />
+        </g>
+        <g fill="url(#${innerId})" stroke="rgba(253,230,138,0.42)" stroke-width="0.55">
+          <path d="M-9,-7 C-4,-15 8,-14 10,-4 C11,6 1,11 -6,6 C-12,2 -13,-3 -9,-7 Z" />
+          <path d="M-4,-3 C0,-8 6,-6 5,0 C4,5 -3,6 -5,1 C-6,-1 -5,-2 -4,-3 Z" />
+        </g>
+        <circle cx="0" cy="-1" r="2.2" fill="#f7d594" opacity="0.72" />
+      </g>
+    `;
+  };
+  const buildLeafSvg = (x: number, y: number, s: number, rot: number): string => `
+    <g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">
+      <path d="M0,0 C10,-16 32,-18 44,-2 C32,14 12,14 0,0 Z" fill="url(#rose-leaf-grad)" stroke="rgba(18,38,24,0.45)" stroke-width="0.7" />
+      <path d="M2,0 Q20,-1 40,-2" fill="none" stroke="rgba(232,198,130,0.45)" stroke-width="0.8" />
+    </g>
+  `;
+  roseBorder.innerHTML = `
+    <svg viewBox="0 0 1440 210" preserveAspectRatio="xMidYMax slice" focusable="false">
       <defs>
-        <linearGradient id="poem-torn-red-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#6b0c21" />
-          <stop offset="48%" stop-color="#9e1b32" />
-          <stop offset="100%" stop-color="#b8253f" />
-        </linearGradient>
-        <linearGradient id="poem-torn-cream-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#f2e4d3" />
+        <linearGradient id="poem-cream-arch" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f7efe3" />
           <stop offset="100%" stop-color="#faf5ec" />
         </linearGradient>
-        <filter id="poem-tear-shadow" x="-2%" y="-25%" width="104%" height="180%">
-          <feDropShadow dx="0" dy="-6" stdDeviation="6" flood-color="#1a050b" flood-opacity="0.46" />
-        </filter>
+        <radialGradient id="rose-pet-deep" cx="42%" cy="32%" r="72%">
+          <stop offset="0%" stop-color="#a61c39" />
+          <stop offset="58%" stop-color="#690b21" />
+          <stop offset="100%" stop-color="#350410" />
+        </radialGradient>
+        <radialGradient id="rose-pet-crim" cx="38%" cy="30%" r="74%">
+          <stop offset="0%" stop-color="#e03a5a" />
+          <stop offset="54%" stop-color="#9e1b32" />
+          <stop offset="100%" stop-color="#4e0819" />
+        </radialGradient>
+        <radialGradient id="rose-pet-blush" cx="36%" cy="28%" r="76%">
+          <stop offset="0%" stop-color="#fecdd3" />
+          <stop offset="52%" stop-color="#e11d48" />
+          <stop offset="100%" stop-color="#7c1028" />
+        </radialGradient>
+        <radialGradient id="rose-pet-mid" cx="40%" cy="26%" r="75%">
+          <stop offset="0%" stop-color="#fb7185" />
+          <stop offset="55%" stop-color="#be123c" />
+          <stop offset="100%" stop-color="#5c0a1e" />
+        </radialGradient>
+        <radialGradient id="rose-pet-core" cx="48%" cy="40%" r="65%">
+          <stop offset="0%" stop-color="#580719" />
+          <stop offset="70%" stop-color="#38030f" />
+          <stop offset="100%" stop-color="#1f0107" />
+        </radialGradient>
+        <linearGradient id="rose-leaf-grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#3c664a" />
+          <stop offset="55%" stop-color="#22402e" />
+          <stop offset="100%" stop-color="#13261b" />
+        </linearGradient>
+        <linearGradient id="rose-vine-grad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#2c4932" />
+          <stop offset="50%" stop-color="#5b4932" />
+          <stop offset="100%" stop-color="#2c4932" />
+        </linearGradient>
       </defs>
-      <!-- Outer jagged deep-crimson hand-cut red edge -->
+      <!-- Soft scalloped cotton parchment rising gently behind the rose arch -->
       <path
-        filter="url(#poem-tear-shadow)"
-        fill="url(#poem-torn-red-grad)"
-        d="M0,120 L0,48 L36,36 L74,50 L118,28 L160,44 L198,22 L242,46 L290,30 L332,48 L374,18 L416,38 L466,24 L512,50 L558,32 L606,14 L650,42 L696,26 L742,48 L792,20 L838,40 L884,26 L932,50 L976,16 L1022,38 L1072,22 L1116,46 L1164,28 L1208,48 L1254,20 L1302,42 L1346,28 L1392,46 L1440,32 L1440,120 Z"
+        fill="url(#poem-cream-arch)"
+        d="M0,210 L0,136 C160,122 280,104 420,118 C540,129 630,96 720,96 C810,96 900,129 1020,118 C1160,104 1280,122 1440,136 L1440,210 Z"
       />
-      <!-- Rough inner fiber sheen along the cut lip -->
+      <!-- Fine champagne-gold arch contour hugging the cream edge -->
       <path
         fill="none"
-        stroke="rgba(255, 224, 214, 0.34)"
-        stroke-width="2"
-        d="M0,56 L36,44 L74,58 L118,37 L160,52 L198,31 L242,54 L290,38 L332,56 L374,27 L416,47 L466,33 L512,58 L558,41 L606,23 L650,51 L696,35 L742,56 L792,29 L838,48 L884,35 L932,58 L976,25 L1022,47 L1072,31 L1116,54 L1164,37 L1208,56 L1254,29 L1302,51 L1346,37 L1392,55 L1440,41"
+        stroke="rgba(168,124,62,0.42)"
+        stroke-width="1.4"
+        d="M0,136 C160,122 280,104 420,118 C540,129 630,96 720,96 C810,96 900,129 1020,118 C1160,104 1280,122 1440,136"
       />
-      <!-- Warm cream handmade cotton paper rising immediately beneath the red border -->
+      <!-- Flowing intertwined botanical stems -->
       <path
-        fill="url(#poem-torn-cream-grad)"
-        d="M0,120 L0,76 L38,68 L78,82 L122,60 L166,76 L204,58 L248,78 L292,64 L334,82 L380,54 L424,72 L472,58 L516,80 L562,64 L610,50 L656,74 L702,60 L748,80 L798,54 L844,74 L890,60 L936,82 L982,52 L1028,72 L1078,56 L1122,78 L1170,62 L1214,80 L1260,54 L1306,74 L1352,60 L1396,78 L1440,66 L1440,120 Z"
+        fill="none"
+        stroke="url(#rose-vine-grad)"
+        stroke-width="3.2"
+        stroke-linecap="round"
+        d="M-10,122 C150,92 270,132 420,104 C550,80 630,118 720,92 C810,66 900,118 1030,102 C1170,84 1290,126 1450,112"
       />
+      <path
+        fill="none"
+        stroke="rgba(182,142,84,0.52)"
+        stroke-width="1.2"
+        stroke-linecap="round"
+        d="M60,136 C210,100 350,142 520,112 C620,94 670,124 720,106 C780,84 850,128 960,108 C1110,82 1240,134 1390,120"
+      />
+      <!-- Layered leaves fanning organically behind each rose -->
+      ${buildLeafSvg(120, 122, 1.05, -26)}
+      ${buildLeafSvg(178, 122, 0.92, 162)}
+      ${buildLeafSvg(342, 114, 1.12, -34)}
+      ${buildLeafSvg(418, 108, 0.98, 22)}
+      ${buildLeafSvg(545, 110, 1.08, -150)}
+      ${buildLeafSvg(662, 100, 1.24, -148)}
+      ${buildLeafSvg(778, 100, 1.24, -30)}
+      ${buildLeafSvg(720, 118, 0.95, 58)}
+      ${buildLeafSvg(898, 112, 1.06, -32)}
+      ${buildLeafSvg(1032, 108, 1.08, 154)}
+      ${buildLeafSvg(1136, 112, 0.94, 24)}
+      ${buildLeafSvg(1264, 120, 1.06, -158)}
+      ${buildLeafSvg(1344, 122, 0.96, -24)}
+      <!-- Subtle loose petals floating gently onto the parchment -->
+      <path d="M510,152 C518,144 532,148 526,158 C520,164 508,160 510,152 Z" fill="url(#rose-pet-crim)" opacity="0.72" />
+      <path d="M936,158 C946,150 960,156 952,166 C944,172 932,166 936,158 Z" fill="url(#rose-pet-blush)" opacity="0.68" />
+      <path d="M276,148 C284,142 296,146 292,154 C286,160 274,156 276,148 Z" fill="url(#rose-pet-deep)" opacity="0.66" />
+      <path d="M1174,150 C1184,142 1196,148 1190,158 C1182,162 1170,156 1174,150 Z" fill="url(#rose-pet-crim)" opacity="0.7" />
+      <!-- Centerpiece & cascading layered velvety roses -->
+      ${buildRoseSvg(150, 122, 0.88, -14, 'deep')}
+      ${buildRoseSvg(382, 110, 1.08, 12, 'crimson')}
+      ${buildRoseSvg(572, 112, 0.78, -22, 'blush')}
+      ${buildRoseSvg(720, 96, 1.42, 4, 'crimson')}
+      ${buildRoseSvg(668, 108, 0.76, -34, 'deep')}
+      ${buildRoseSvg(774, 110, 0.76, 30, 'blush')}
+      ${buildRoseSvg(1018, 110, 1.06, -10, 'crimson')}
+      ${buildRoseSvg(1288, 120, 0.9, 16, 'deep')}
     </svg>
   `;
-  section.appendChild(tornEdge);
+  section.appendChild(roseBorder);
 
-  // Full-bleed living parchment & candlelight ambient canvas
+  // Natural botanical garden backdrop behind the entire poem screen (NOT inside cards)
+  const naturalBg = document.createElement('div');
+  naturalBg.className = 'poem-natural-backdrop';
+  naturalBg.setAttribute('aria-hidden', 'true');
+  naturalBg.style.backgroundImage = `url("${poemGardenBgUrl}")`;
+  section.appendChild(naturalBg);
+
+  // Procedural seamless carved limestone/travertine grain texture for the 3D stone tablets
+  const stoneCanvas = document.createElement('canvas');
+  stoneCanvas.width = 320;
+  stoneCanvas.height = 320;
+  const stCtx = stoneCanvas.getContext('2d');
+  if (stCtx) {
+    stCtx.fillStyle = '#d8d0c4';
+    stCtx.fillRect(0, 0, 320, 320);
+
+    // Subtle organic mineral mottling patches
+    for (let i = 0; i < 42; i++) {
+      const px = Math.sin(i * 19.7 + 1.3) * 0.5 + 0.5;
+      const py = Math.cos(i * 13.1 + 4.2) * 0.5 + 0.5;
+      const r = 18 + (i % 5) * 14;
+      const mg = stCtx.createRadialGradient(px * 320, py * 320, 2, px * 320, py * 320, r);
+      const tone = i % 3 === 0 ? 'rgba(92, 84, 74, 0.085)' : i % 3 === 1 ? 'rgba(248, 244, 236, 0.14)' : 'rgba(134, 122, 108, 0.075)';
+      mg.addColorStop(0, tone);
+      mg.addColorStop(1, 'rgba(0,0,0,0)');
+      stCtx.fillStyle = mg;
+      stCtx.beginPath();
+      stCtx.arc(px * 320, py * 320, r, 0, Math.PI * 2);
+      stCtx.fill();
+    }
+
+    // Fine natural mineral veins / hairline fractures
+    stCtx.strokeStyle = 'rgba(72, 64, 56, 0.13)';
+    for (let v = 0; v < 7; v++) {
+      stCtx.lineWidth = 0.7 + (v % 2) * 0.4;
+      stCtx.beginPath();
+      let vx = (v * 51) % 320;
+      let vy = (v * 73) % 320;
+      stCtx.moveTo(vx, vy);
+      for (let s = 0; s < 5; s++) {
+        vx += 24 + Math.sin(v * 7 + s * 3.1) * 16;
+        vy += 12 + Math.cos(v * 5 + s * 2.4) * 18;
+        stCtx.lineTo(vx, vy);
+      }
+      stCtx.stroke();
+    }
+
+    // Crisp pitted limestone pores & quartz specks
+    for (let p = 0; p < 1600; p++) {
+      const s1 = Math.sin(p * 12.9898) * 43758.5453;
+      const s2 = Math.sin(p * 78.233 + 1.9) * 24634.6345;
+      const fx = (s1 - Math.floor(s1)) * 320;
+      const fy = (s2 - Math.floor(s2)) * 320;
+      const sz = p % 11 === 0 ? 2 : 1;
+      stCtx.fillStyle =
+        p % 5 === 0
+          ? 'rgba(54, 48, 42, 0.16)'
+          : p % 3 === 0
+            ? 'rgba(255, 252, 245, 0.22)'
+            : 'rgba(116, 106, 94, 0.12)';
+      stCtx.fillRect(fx, fy, sz, sz);
+    }
+    section.style.setProperty('--stone-tex', `url("${stoneCanvas.toDataURL('image/png')}")`);
+  }
+
+  // Full-bleed sunlit dust motes & warm atmospheric light canvas over the natural backdrop
   const ambientCanvas = document.createElement('canvas');
   ambientCanvas.className = 'poem-ambient-canvas';
   ambientCanvas.setAttribute('aria-hidden', 'true');
   section.appendChild(ambientCanvas);
 
-  // Delicate architectural edge vignette overlay so text stays effortlessly readable
+  // Soft forest-to-twilight edge vignette so the garden frames the floating 3D cards cleanly
   const vignette = document.createElement('div');
   vignette.className = 'poem-paper-vignette';
   vignette.setAttribute('aria-hidden', 'true');
@@ -146,7 +306,141 @@ export function createPoemSection(): PoemSectionController {
   revealTargets.push(header);
 
   const flow = document.createElement('div');
-  flow.className = 'poem-inline-flow';
+  flow.className = 'poem-inline-flow poem-card-strand';
+
+  const toRoman = (n: number): string => {
+    const map: Array<[number, string]> = [
+      [10, 'X'],
+      [9, 'IX'],
+      [5, 'V'],
+      [4, 'IV'],
+      [1, 'I'],
+    ];
+    let val = Math.max(1, n);
+    let out = '';
+    for (const [num, sym] of map) {
+      while (val >= num) {
+        out += sym;
+        val -= num;
+      }
+    }
+    return out;
+  };
+
+  interface LiveRopeEntry {
+    wrap: HTMLDivElement;
+    svg: SVGSVGElement;
+    shadowPath: SVGPathElement;
+    corePath: SVGPathElement;
+    darkStrand: SVGPathElement;
+    lightStrand: SVGPathElement;
+    wispsPath: SVGPathElement;
+    knotTop: SVGGElement;
+    knotBot: SVGGElement;
+    fromEl: HTMLElement | null;
+    toEl: HTMLElement | null;
+    variant: number;
+    fromYFrac: number;
+    toYFrac: number;
+  }
+  const liveRopes: LiveRopeEntry[] = [];
+
+  // Realistic twisted hemp/twine rope SVG joining one moving 3D stone card eyelet to the next
+  const createRopeConnector = (
+    variant: number,
+    height: number,
+    side: 'none' | 'left' | 'right' = 'none',
+    endCenter = false,
+  ): {wrap: HTMLDivElement; entry: LiveRopeEntry} => {
+    const wrap = document.createElement('div');
+    wrap.className = `poem-rope-connector poem-rope-connector--${variant % 2 === 0 ? 'l' : 'r'}`;
+    wrap.style.setProperty('--rope-h', `${height}px`);
+    wrap.setAttribute('aria-hidden', 'true');
+
+    // Initial fallback geometry matching un-shifted layout (updated live every frame in tick())
+    const startX = 110;
+    const endX = endCenter ? 110 : 110;
+    const d = `M ${startX} 0 C ${startX - 8} ${Math.round(height * 0.34)}, ${endX + 8} ${Math.round(height * 0.66)}, ${endX} ${height}`;
+    const shadowD = `M ${startX + 4} 3 C ${startX - 4} ${Math.round(height * 0.36)}, ${endX + 12} ${Math.round(height * 0.68)}, ${endX + 4} ${height + 3}`;
+    const gradId = `twine-grad-${variant + 2}`;
+
+    const knotInnerTop = `
+      <ellipse cx="0" cy="0" rx="6.4" ry="4.4" fill="#8f6c48" stroke="#4f3620" stroke-width="1" />
+      <path d="M-5,-2 C-2,-5 3,-4 5,1" fill="none" stroke="#d8be98" stroke-width="1.2" stroke-linecap="round" />
+      <path d="M-4,2 C-1,-1 3,0 5,4" fill="none" stroke="#5b3e24" stroke-width="1" stroke-linecap="round" />
+      <path d="M-6,1 L-12,5 M6,1 L11,-3" stroke="#9e7b56" stroke-width="0.7" opacity="0.65" stroke-linecap="round" />
+    `;
+    const knotInnerBot = `
+      <ellipse cx="0" cy="0" rx="6.4" ry="4.4" fill="#8f6c48" stroke="#4f3620" stroke-width="1" />
+      <path d="M-5,-1 C-2,-4 3,-3 5,2" fill="none" stroke="#d8be98" stroke-width="1.2" stroke-linecap="round" />
+      <path d="M-4,3 C-1,0 3,1 5,4" fill="none" stroke="#5b3e24" stroke-width="1" stroke-linecap="round" />
+      <path d="M-6,-1 L-11,-5 M6,1 L12,5" stroke="#9e7b56" stroke-width="0.7" opacity="0.65" stroke-linecap="round" />
+    `;
+
+    wrap.innerHTML = `
+      <svg class="poem-rope-svg" viewBox="0 0 220 ${height}" preserveAspectRatio="none" focusable="false">
+        <defs>
+          <linearGradient id="${gradId}" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#3c2a1b" />
+            <stop offset="45%" stop-color="#8c6d4d" />
+            <stop offset="100%" stop-color="#322215" />
+          </linearGradient>
+        </defs>
+        <path class="rope-shadow" d="${shadowD}" fill="none" stroke="rgba(16, 12, 8, 0.42)" stroke-width="6.2" stroke-linecap="round" />
+        <path class="rope-core" d="${d}" fill="none" stroke="url(#${gradId})" stroke-width="4.6" stroke-linecap="round" />
+        <path class="rope-dark" d="${d}" fill="none" stroke="#24170e" stroke-width="3.6" stroke-dasharray="3.5 5.5" stroke-linecap="butt" opacity="0.82" />
+        <path class="rope-light" d="${d}" fill="none" stroke="#cbb08b" stroke-width="1.9" stroke-dasharray="2.5 6.5" stroke-dashoffset="3" stroke-linecap="butt" opacity="0.7" />
+        <path class="rope-wisps" d="" stroke="#9a754f" stroke-width="0.8" stroke-linecap="round" opacity="0.62" />
+        <g class="rope-knot-top" transform="translate(${startX} 0)">${knotInnerTop}</g>
+        <g class="rope-knot-bot" transform="translate(${endX} ${height})">${knotInnerBot}</g>
+      </svg>
+    `;
+
+    const svg = wrap.querySelector('svg') as SVGSVGElement;
+    const entry: LiveRopeEntry = {
+      wrap,
+      svg,
+      shadowPath: svg.querySelector('.rope-shadow') as SVGPathElement,
+      corePath: svg.querySelector('.rope-core') as SVGPathElement,
+      darkStrand: svg.querySelector('.rope-dark') as SVGPathElement,
+      lightStrand: svg.querySelector('.rope-light') as SVGPathElement,
+      wispsPath: svg.querySelector('.rope-wisps') as SVGPathElement,
+      knotTop: svg.querySelector('.rope-knot-top') as SVGGElement,
+      knotBot: svg.querySelector('.rope-knot-bot') as SVGGElement,
+      fromEl: null,
+      toEl: null,
+      variant,
+      fromYFrac: 0.5,
+      toYFrac: 0.5,
+    };
+    liveRopes.push(entry);
+
+    if (side === 'right') {
+      const roseArt = createInkCanvas(
+        104,
+        124,
+        'poem-ink-art poem-rope-charm poem-rope-charm--right poem-reveal',
+        (ctx, w, h) => {
+          drawCrimsonRose(ctx, w * 0.5, h * 0.46, 36, true);
+        },
+      );
+      wrap.appendChild(roseArt);
+      revealTargets.push(roseArt);
+    } else if (side === 'left') {
+      const crescentArt = createInkCanvas(
+        86,
+        86,
+        'poem-ink-art poem-rope-charm poem-rope-charm--left poem-reveal',
+        (ctx, w, h) => {
+          drawCrimsonCrescent(ctx, w * 0.5, h * 0.5, 24, true);
+        },
+      );
+      wrap.appendChild(crescentArt);
+      revealTargets.push(crescentArt);
+    }
+
+    return {wrap, entry};
+  };
 
   // Raw crimson blood-ink heart crest opening the poem
   const heartArt = createInkCanvas(188, 196, 'poem-ink-art poem-header-art poem-reveal', (ctx, w, h) => {
@@ -155,39 +449,109 @@ export function createPoemSection(): PoemSectionController {
   flow.appendChild(heartArt);
   revealTargets.push(heartArt);
 
+  // Leading twine cord tying the heart crest down to the first carved stone tablet
+  const leadRope = createRopeConnector(-1, 68);
+  leadRope.entry.fromEl = heartArt;
+  leadRope.entry.fromYFrac = 0.72;
+  flow.appendChild(leadRope.wrap);
+  let pendingRope: LiveRopeEntry | null = leadRope.entry;
+
   const stanzaEls: HTMLElement[] = [];
+  const cardTilts = [-2.1, 1.85, -1.65, 2.05];
+  const cardOffsets = [-16, 18, -12, 16];
 
   MEDIA.poem.forEach((stanza, idx) => {
+    const shell = document.createElement('div');
+    const shapeVariant = idx % 4;
+    shell.className = `poem-card-shell poem-card-shell--v${shapeVariant} ${idx % 2 === 0 ? 'is-tilt-l' : 'is-tilt-r'}`;
+    shell.style.setProperty('--card-rot', `${cardTilts[shapeVariant]}deg`);
+    shell.style.setProperty('--card-shift', `${cardOffsets[shapeVariant]}px`);
+    shell.style.setProperty('--card-phase', `${(idx * 1.45).toFixed(2)}s`);
+
     const block = document.createElement('article');
-    block.className = 'poem-inline-stanza poem-reveal';
+    block.className = `poem-inline-stanza poem-cut-card poem-cut-card--v${shapeVariant} poem-reveal`;
+
+    // Punched brass eyelet at the top where the rope ties on
+    const topEyelet = document.createElement('span');
+    topEyelet.className = 'poem-card-eyelet poem-card-eyelet--top';
+    topEyelet.setAttribute('aria-hidden', 'true');
+    block.appendChild(topEyelet);
+
+    // Subtle hand-stamped card number & crimson tack line
+    const cardMeta = document.createElement('div');
+    cardMeta.className = 'poem-card-meta';
+    cardMeta.setAttribute('aria-hidden', 'true');
+    cardMeta.innerHTML = `<span class="poem-card-num">${toRoman(idx + 1)}</span><span class="poem-card-dash"></span>`;
+    block.appendChild(cardMeta);
+
+    const linesWrap = document.createElement('div');
+    linesWrap.className = 'poem-card-lines';
     stanza.lines.forEach((line, lineIdx) => {
       const p = document.createElement('p');
       p.className = 'poem-inline-line';
       p.style.setProperty('--line-idx', String(lineIdx));
       p.innerHTML = line;
-      block.appendChild(p);
+      linesWrap.appendChild(p);
     });
-    flow.appendChild(block);
+    block.appendChild(linesWrap);
+
+    // Bottom eyelet tying the card to the rope below it
+    const botEyelet = document.createElement('span');
+    botEyelet.className = 'poem-card-eyelet poem-card-eyelet--bottom';
+    botEyelet.setAttribute('aria-hidden', 'true');
+    block.appendChild(botEyelet);
+
+    // Solid 3D object thickness layers extruded behind the front hand-cut face
+    const backSlab = document.createElement('span');
+    backSlab.className = `poem-card-slab poem-card-slab--v${shapeVariant}`;
+    backSlab.setAttribute('aria-hidden', 'true');
+    const midRim = document.createElement('span');
+    midRim.className = `poem-card-rim poem-card-rim--v${shapeVariant}`;
+    midRim.setAttribute('aria-hidden', 'true');
+
+    shell.appendChild(backSlab);
+    shell.appendChild(midRim);
+    shell.appendChild(block);
+    flow.appendChild(shell);
     stanzaEls.push(block);
     revealTargets.push(block);
 
-    if (idx === 0) {
-      const roseArt = createInkCanvas(116, 138, 'poem-ink-art poem-margin-art poem-margin-right poem-reveal', (ctx, w, h) => {
-        drawCrimsonRose(ctx, w * 0.5, h * 0.46, 40, true);
-      });
-      flow.appendChild(roseArt);
-      revealTargets.push(roseArt);
-    } else if (idx === 1) {
-      const crescentArt = createInkCanvas(90, 90, 'poem-ink-art poem-margin-art poem-margin-left poem-reveal', (ctx, w, h) => {
-        drawCrimsonCrescent(ctx, w * 0.5, h * 0.5, 25, true);
-      });
-      flow.appendChild(crescentArt);
-      revealTargets.push(crescentArt);
+    // Link previous rope's bottom knot to this card's live top brass eyelet
+    if (pendingRope) {
+      pendingRope.toEl = topEyelet;
     }
+
+    // Connect each card's live bottom brass eyelet to the next one (or to the signature stone tag)
+    const nextRope =
+      idx === 0
+        ? createRopeConnector(idx, 108, 'right')
+        : idx === 1
+          ? createRopeConnector(idx, 104, 'left')
+          : idx < MEDIA.poem.length - 1
+            ? createRopeConnector(idx, 96)
+            : createRopeConnector(idx, 82, 'none', true);
+    nextRope.entry.fromEl = botEyelet;
+    flow.appendChild(nextRope.wrap);
+    pendingRope = nextRope.entry;
   });
 
+  // Matching carved 3D breathing river-stone pendant tag for the final signature ("YOURS, ALWAYS")
+  const footerShell = document.createElement('div');
+  footerShell.className = 'poem-card-shell poem-footer-shell';
+  footerShell.style.setProperty('--card-rot', '-1.4deg');
+  footerShell.style.setProperty('--card-shift', '0px');
+  footerShell.style.setProperty('--card-phase', '2.1s');
+
+  const footerSlab = document.createElement('span');
+  footerSlab.className = 'poem-card-slab poem-card-slab--tag';
+  footerSlab.setAttribute('aria-hidden', 'true');
+  const footerRim = document.createElement('span');
+  footerRim.className = 'poem-card-rim poem-card-rim--tag';
+  footerRim.setAttribute('aria-hidden', 'true');
+
   const footerRow = document.createElement('div');
-  footerRow.className = 'poem-footer-row poem-inline-footer poem-reveal';
+  footerRow.className = 'poem-footer-row poem-inline-footer poem-footer-tag poem-reveal';
+  footerRow.innerHTML = `<span class="poem-card-eyelet poem-card-eyelet--top" aria-hidden="true"></span>`;
   footerRow.appendChild(
     createInkCanvas(136, 72, 'poem-ink-art poem-footer-knot', (ctx, w, h) => {
       drawInkKnot(ctx, w * 0.5, h * 0.5, 46, true);
@@ -197,7 +561,23 @@ export function createPoemSection(): PoemSectionController {
   sig.className = 'poem-signature';
   sig.textContent = env.POEM_SIGNATURE;
   footerRow.appendChild(sig);
-  flow.appendChild(footerRow);
+
+  const footerDate = document.createElement('span');
+  footerDate.className = 'poem-tag-engraving';
+  footerDate.textContent = 'MMXXVI · CARVED IN STONE';
+  footerRow.appendChild(footerDate);
+
+  const footerEyelet = footerRow.querySelector('.poem-card-eyelet--top') as HTMLElement | null;
+  if (pendingRope && footerEyelet) {
+    pendingRope.toEl = footerEyelet;
+    pendingRope = null;
+  }
+
+  footerShell.appendChild(footerSlab);
+  footerShell.appendChild(footerRim);
+  footerShell.appendChild(footerRow);
+  flow.appendChild(footerShell);
+  stanzaEls.push(footerRow);
   revealTargets.push(footerRow);
 
   const continueCue = document.createElement('a');
@@ -232,40 +612,7 @@ export function createPoemSection(): PoemSectionController {
     revealTargets.forEach((el) => observer.observe(el));
   }
 
-  // Offscreen cotton-paper fiber grain tile (built once for buttery 60fps rendering)
-  const grainCanvas = document.createElement('canvas');
-  grainCanvas.width = 220;
-  grainCanvas.height = 220;
-  const gCtx = grainCanvas.getContext('2d');
-  if (gCtx) {
-    for (let i = 0; i < 680; i++) {
-      const gx = (Math.sin(i * 12.9898) * 43758.5453) % 1;
-      const gy = (Math.sin(i * 78.233 + 1.4) * 43758.5453) % 1;
-      const px = Math.abs(gx) * 220;
-      const py = Math.abs(gy) * 220;
-      const len = 2 + (i % 5) * 1.4;
-      const ang = ((i * 37) % 180) * (Math.PI / 180);
-      gCtx.strokeStyle =
-        i % 3 === 0 ? 'rgba(92, 54, 44, 0.036)' : 'rgba(255, 252, 245, 0.068)';
-      gCtx.lineWidth = 0.7;
-      gCtx.beginPath();
-      gCtx.moveTo(px, py);
-      gCtx.lineTo(px + Math.cos(ang) * len, py + Math.sin(ang) * len);
-      gCtx.stroke();
-    }
-    // Delicate deckle specks
-    for (let i = 0; i < 95; i++) {
-      const sx = Math.abs((Math.sin(i * 45.123) * 43758.5453) % 1) * 220;
-      const sy = Math.abs((Math.sin(i * 91.771) * 43758.5453) % 1) * 220;
-      gCtx.fillStyle = i % 4 === 0 ? 'rgba(122, 18, 36, 0.04)' : 'rgba(110, 78, 52, 0.03)';
-      gCtx.beginPath();
-      gCtx.arc(sx, sy, 0.5 + (i % 3) * 0.35, 0, Math.PI * 2);
-      gCtx.fill();
-    }
-  }
-
   const aCtx = ambientCanvas.getContext('2d');
-  const grainPattern = aCtx ? aCtx.createPattern(grainCanvas, 'repeat') : null;
   let cw = 1;
   let ch = 1;
   let dustMotes: PoemDustMote[] = [];
@@ -299,6 +646,20 @@ export function createPoemSection(): PoemSectionController {
   let lastLitIdx = -1;
   let lastTickMs = performance.now();
   let animSec = 0;
+  let ptrX = 0;
+  let ptrY = 0;
+  let smoothPtrX = 0;
+  let smoothPtrY = 0;
+
+  const onPoemPointer = (e: PointerEvent) => {
+    const w = window.innerWidth || 1;
+    const h = window.innerHeight || 1;
+    ptrX = (e.clientX / w - 0.5) * 2;
+    ptrY = (e.clientY / h - 0.5) * 2;
+  };
+  if (!prefersReducedMotion) {
+    window.addEventListener('pointermove', onPoemPointer, {passive: true});
+  }
 
   return {
     element: section,
@@ -307,6 +668,80 @@ export function createPoemSection(): PoemSectionController {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTickMs) / 1000));
       lastTickMs = now;
       animSec += dt;
+
+      // Smooth 3D perspective tilt driven by scroll position & pointer across the whole poem
+      if (!prefersReducedMotion) {
+        smoothPtrX += (ptrX - smoothPtrX) * (1 - Math.exp(-5 * dt));
+        smoothPtrY += (ptrY - smoothPtrY) * (1 - Math.exp(-5 * dt));
+        section.style.setProperty('--poem-px', smoothPtrX.toFixed(3));
+        section.style.setProperty('--poem-py', smoothPtrY.toFixed(3));
+
+        const vh = window.innerHeight || 800;
+        const sRect = section.getBoundingClientRect();
+        const sectionP = Math.max(0, Math.min(1, (vh - sRect.top) / Math.max(1, sRect.height + vh)));
+        section.style.setProperty('--poem-scroll-p', sectionP.toFixed(4));
+
+        // Update each stanza's real 3D tilt & Z elevation as it travels through viewport center
+        for (let i = 0; i < stanzaEls.length; i++) {
+          const el = stanzaEls[i];
+          const r = el.getBoundingClientRect();
+          const rel = ((r.top + r.height * 0.5) / vh - 0.5) * 2; // -1 top, 0 center, +1 bottom
+          const clampedRel = Math.max(-1.3, Math.min(1.3, rel));
+          const rotX = -clampedRel * 11;
+          const depthZ = (1 - Math.min(1, Math.abs(clampedRel))) * 34 - Math.abs(clampedRel) * 14;
+          el.style.setProperty('--stanza-rx', `${rotX.toFixed(2)}deg`);
+          el.style.setProperty('--stanza-z', `${depthZ.toFixed(1)}px`);
+        }
+      }
+
+      // Lock EVERY rope SVG curve, braid, shadow, wisp & knot onto the LIVE moving eyelet coordinates!
+      const sVisRect = section.getBoundingClientRect();
+      const vHeight = window.innerHeight || 800;
+      if (sVisRect.bottom > -260 && sVisRect.top < vHeight + 260) {
+        for (let i = 0; i < liveRopes.length; i++) {
+          const rope = liveRopes[i];
+          if (!rope.fromEl || !rope.toEl) continue;
+          const wR = rope.wrap.getBoundingClientRect();
+          if (wR.width < 2 || wR.height < 2) continue;
+          const fR = rope.fromEl.getBoundingClientRect();
+          const tR = rope.toEl.getBoundingClientRect();
+
+          const x1 = fR.left + fR.width * 0.5 - wR.left;
+          const y1 = fR.top + fR.height * rope.fromYFrac - wR.top;
+          const x2 = tR.left + tR.width * 0.5 - wR.left;
+          const y2 = tR.top + tR.height * rope.toYFrac - wR.top;
+
+          const dx = x2 - x1;
+          const dy = y2 - y1;
+          const sway = prefersReducedMotion ? 0 : Math.sin(animSec * 1.35 + rope.variant * 1.4) * 2.1;
+          const bow = (rope.variant % 2 === 0 ? -1 : 1) * Math.min(14, Math.abs(dy) * 0.12) + sway;
+
+          const c1x = x1 + dx * 0.28 + bow;
+          const c1y = y1 + dy * 0.36;
+          const c2x = x1 + dx * 0.72 - bow * 0.4;
+          const c2y = y1 + dy * 0.66;
+
+          const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+          const shD = `M ${(x1 + 4).toFixed(1)} ${(y1 + 3).toFixed(1)} C ${(c1x + 5).toFixed(1)} ${(c1y + 3).toFixed(1)}, ${(c2x + 5).toFixed(1)} ${(c2y + 3).toFixed(1)}, ${(x2 + 4).toFixed(1)} ${(y2 + 3).toFixed(1)}`;
+
+          const midX = (x1 + x2) * 0.5 + bow * 0.22;
+          const midY = (y1 + y2) * 0.5;
+          const wispD =
+            `M ${(midX - 2).toFixed(1)} ${(midY - 8).toFixed(1)} l -7 -4 ` +
+            `M ${(midX + 2).toFixed(1)} ${(midY + 6).toFixed(1)} l 6 5 ` +
+            `M ${(c1x * 0.4 + x1 * 0.6 + 2).toFixed(1)} ${(y1 + dy * 0.28).toFixed(1)} l 6 -4 ` +
+            `M ${(c2x * 0.4 + x2 * 0.6 - 2).toFixed(1)} ${(y1 + dy * 0.72).toFixed(1)} l -6 4`;
+
+          rope.svg.setAttribute('viewBox', `0 0 ${wR.width.toFixed(1)} ${wR.height.toFixed(1)}`);
+          rope.corePath.setAttribute('d', d);
+          rope.darkStrand.setAttribute('d', d);
+          rope.lightStrand.setAttribute('d', d);
+          rope.shadowPath.setAttribute('d', shD);
+          rope.wispsPath.setAttribute('d', wispD);
+          rope.knotTop.setAttribute('transform', `translate(${x1.toFixed(1)} ${y1.toFixed(1)})`);
+          rope.knotBot.setAttribute('transform', `translate(${x2.toFixed(1)} ${y2.toFixed(1)})`);
+        }
+      }
 
       // Sync stanza beat highlight
       if (stanzaEls.length) {
@@ -322,58 +757,27 @@ export function createPoemSection(): PoemSectionController {
       if (!aCtx) return;
       aCtx.clearRect(0, 0, cw, ch);
 
-      // Subtle living warm-paper candlelit gradient washes
-      const beatGlow = sample.isPlaying ? sample.beatPulse * 0.045 + sample.mid * 0.025 : 0;
+      // Soft dappled sunbeams drifting over the natural garden backdrop behind the cards
+      const beatGlow = sample.isPlaying ? sample.beatPulse * 0.055 + sample.mid * 0.03 : 0;
 
-      const c1x = cw * (0.28 + Math.sin(animSec * 0.22) * 0.08);
-      const c1y = ch * (0.18 + Math.cos(animSec * 0.17) * 0.05);
-      const g1 = aCtx.createRadialGradient(c1x, c1y, 10, c1x, c1y, Math.max(cw, ch) * 0.52);
-      g1.addColorStop(0, `rgba(218, 165, 112, ${(0.21 + beatGlow).toFixed(3)})`);
-      g1.addColorStop(0.55, 'rgba(244, 214, 186, 0.07)');
-      g1.addColorStop(1, 'rgba(245, 237, 226, 0)');
+      const c1x = cw * (0.24 + Math.sin(animSec * 0.2) * 0.09);
+      const c1y = ch * (0.16 + Math.cos(animSec * 0.16) * 0.05);
+      const g1 = aCtx.createRadialGradient(c1x, c1y, 12, c1x, c1y, Math.max(cw, ch) * 0.48);
+      g1.addColorStop(0, `rgba(255, 224, 152, ${(0.18 + beatGlow).toFixed(3)})`);
+      g1.addColorStop(0.55, 'rgba(255, 210, 148, 0.05)');
+      g1.addColorStop(1, 'rgba(0, 0, 0, 0)');
       aCtx.fillStyle = g1;
       aCtx.fillRect(0, 0, cw, ch);
 
-      const c2x = cw * (0.76 + Math.cos(animSec * 0.19) * 0.07);
-      const c2y = ch * (0.58 + Math.sin(animSec * 0.24) * 0.06);
-      const g2 = aCtx.createRadialGradient(c2x, c2y, 10, c2x, c2y, Math.max(cw, ch) * 0.5);
-      g2.addColorStop(0, `rgba(176, 56, 78, ${(0.11 + beatGlow * 0.85).toFixed(3)})`);
-      g2.addColorStop(0.5, 'rgba(222, 168, 168, 0.05)');
-      g2.addColorStop(1, 'rgba(239, 228, 215, 0)');
+      const c2x = cw * (0.78 + Math.cos(animSec * 0.18) * 0.08);
+      const c2y = ch * (0.62 + Math.sin(animSec * 0.22) * 0.06);
+      const g2 = aCtx.createRadialGradient(c2x, c2y, 12, c2x, c2y, Math.max(cw, ch) * 0.44);
+      g2.addColorStop(0, `rgba(244, 168, 138, ${(0.11 + beatGlow * 0.7).toFixed(3)})`);
+      g2.addColorStop(1, 'rgba(0, 0, 0, 0)');
       aCtx.fillStyle = g2;
       aCtx.fillRect(0, 0, cw, ch);
 
-      const c3x = cw * (0.48 + Math.sin(animSec * 0.14 + 2.1) * 0.1);
-      const c3y = ch * (0.86 + Math.cos(animSec * 0.21) * 0.04);
-      const g3 = aCtx.createRadialGradient(c3x, c3y, 10, c3x, c3y, Math.max(cw, ch) * 0.44);
-      g3.addColorStop(0, 'rgba(138, 32, 54, 0.09)');
-      g3.addColorStop(1, 'rgba(239, 228, 215, 0)');
-      aCtx.fillStyle = g3;
-      aCtx.fillRect(0, 0, cw, ch);
-
-      // Lay procedural cotton-paper grain across the section
-      if (grainPattern) {
-        aCtx.fillStyle = grainPattern;
-        aCtx.fillRect(0, 0, cw, ch);
-      }
-
-      // Whisper-faint botanical calligraphic sweeping arcs framing the margins
-      aCtx.save();
-      aCtx.strokeStyle = 'rgba(122, 18, 36, 0.055)';
-      aCtx.lineWidth = 1;
-      const sway = Math.sin(animSec * 0.35) * 14;
-      aCtx.beginPath();
-      aCtx.moveTo(-40, ch * 0.12);
-      aCtx.bezierCurveTo(cw * 0.18 + sway, ch * 0.32, cw * 0.08 - sway, ch * 0.68, -20, ch * 0.9);
-      aCtx.stroke();
-
-      aCtx.beginPath();
-      aCtx.moveTo(cw + 40, ch * 0.16);
-      aCtx.bezierCurveTo(cw * 0.82 - sway, ch * 0.38, cw * 0.92 + sway, ch * 0.72, cw + 20, ch * 0.92);
-      aCtx.stroke();
-      aCtx.restore();
-
-      // Floating warm gold-leaf & rose-ink dust motes
+      // Luminous sunlit dust / pollen motes floating in front of the garden wall
       if (!prefersReducedMotion) {
         for (let i = 0; i < dustMotes.length; i++) {
           const m = dustMotes[i];
@@ -386,13 +790,13 @@ export function createPoemSection(): PoemSectionController {
           if (m.x < -12) m.x = cw + 12;
           if (m.x > cw + 12) m.x = -12;
 
-          const tw = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(animSec * 1.9 + m.phase));
+          const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(animSec * 1.9 + m.phase));
           const col =
             m.tone === 'gold'
-              ? `rgba(184, 134, 58, ${(0.34 * tw + beatGlow * 1.6).toFixed(3)})`
+              ? `rgba(255, 224, 138, ${(0.58 * tw + beatGlow * 1.6).toFixed(3)})`
               : m.tone === 'rose'
-                ? `rgba(158, 27, 50, ${(0.24 * tw + beatGlow).toFixed(3)})`
-                : `rgba(255, 250, 240, ${(0.62 * tw).toFixed(3)})`;
+                ? `rgba(253, 186, 198, ${(0.42 * tw + beatGlow).toFixed(3)})`
+                : `rgba(255, 250, 236, ${(0.68 * tw).toFixed(3)})`;
           aCtx.fillStyle = col;
           aCtx.beginPath();
           aCtx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
