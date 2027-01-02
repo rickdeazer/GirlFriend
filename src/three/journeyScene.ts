@@ -2748,49 +2748,79 @@ export function createJourneyWorld(
         targetFov = THREE.MathUtils.lerp(isNarrow ? 56 : 52, baseFovDeg, smoothU4);
         exitSpinPhase = FACE_TARGETS[0].euler[1];
       } else {
-        // AUTO EXIT ACT (0.955..1.00): Seal smoothly shut, then keep gracefully orbiting behind the rising poem
+        // CINEMATIC EXIT ACT (uExit 0..1):
+        // 0.00..0.30 Book flies away | 0.18..0.54 Walk through Sanctuary Wall
+        // 0.48..0.82 Cube closes shut | 0.66..1.00 Cool sweeping camera orbit into the Poem
         const uExit =
           typeof autoCubeExitP === 'number'
             ? THREE.MathUtils.clamp(autoCubeExitP, 0, 1)
             : THREE.MathUtils.clamp((p - actBookEnd) / (1 - actBookEnd), 0, 1);
-        const smoothExit = uExit * uExit * (3 - 2 * uExit);
-        const orbitBlend = THREE.MathUtils.smoothstep(uExit, 0.25, 1.0);
-        exitSpinPhase += dt * (0.28 + (isPlaying ? sample.mid * 0.16 : 0.04)) * orbitBlend;
 
-        cubeGroup.visible = true;
-        cubeGroup.position.set(
-          hoverX * 0.22 * orbitBlend + Math.sin(animClock * 0.42) * 0.12 * orbitBlend,
-          Math.sin(animClock * 0.72) * (0.04 + 0.06 * orbitBlend) + (isPlaying ? sample.beatPulse * 0.032 : 0),
-          0,
-        );
-        cubeGroup.scale.setScalar(1 + (isPlaying ? sample.beatPulse * 0.042 + sample.bass * 0.02 : 0.015 * Math.sin(animClock * 0.9)));
+        const inCubePhase = uExit >= 0.46;
+        cubeGroup.visible = inCubePhase;
 
-        // Blend smoothly from the front sealing pose into a gentle continuous sculptural orbit
-        _euler.set(
-          FACE_TARGETS[0].euler[0] + Math.sin(animClock * 0.46) * 0.14 * orbitBlend,
-          exitSpinPhase,
-          FACE_TARGETS[0].euler[2] + Math.sin(animClock * 0.34) * 0.065 * orbitBlend,
-        );
-        _combinedQuat.setFromEuler(_euler);
-        cubeGroup.quaternion.slerp(_combinedQuat, 1 - Math.exp(-6.5 * dt));
+        if (!inCubePhase) {
+          // Walk physically forward from the sanctuary vista straight THROUGH the glowing Sanctuary Wall!
+          const walkT = THREE.MathUtils.smoothstep(uExit, 0.14, 0.48);
+          const walkEase = walkT * walkT * (3 - 2 * walkT);
+          const singlePageFocus = isNarrow || aspect < 1.15;
+          const startCamZ = auroraCenterZ + (singlePageFocus ? 21.0 : 19.6);
+          const targetCamZ = auroraCenterZ - 26.5;
+          const camZ = THREE.MathUtils.lerp(startCamZ, targetCamZ, walkEase);
+          const walkBob = Math.sin(walkT * Math.PI * 5.0) * 0.14 * Math.sin(walkT * Math.PI);
+          const camY = THREE.MathUtils.lerp(0.25, 2.15, walkEase) + walkBob;
 
-        // Start split wide open around us, then close smoothly shut as we pull back outside
-        const exitSplit = 1 - THREE.MathUtils.smoothstep(uExit, 0.22, 0.95);
-        const exitAlpha = THREE.MathUtils.smoothstep(uExit, 0.02, 0.28);
-        applyCubeSplit(exitSplit, exitAlpha);
-        seamGlowMat.opacity =
-          (0.38 + (isPlaying ? sample.beatPulse * 0.46 + sample.onsetFlash * 0.22 : Math.sin(animClock * 1.1) * 0.08)) *
-          exitAlpha;
+          camera.position.set(0, camY, camZ);
+          camera.lookAt(0, THREE.MathUtils.lerp(0.25, 2.6, walkEase), targetCamZ - 18);
+          // Subtle exhilarating FOV rush as you pass through the Sanctuary Wall portrait
+          targetFov = (singlePageFocus ? 48 : 44) + Math.sin(walkT * Math.PI) * 14;
+        } else {
+          // Emerge beyond the wall to find the Cube sealing smoothly shut, then orbit the camera dynamically!
+          const cubeLocal = THREE.MathUtils.clamp((uExit - 0.46) / 0.54, 0, 1);
+          const sealT = THREE.MathUtils.smoothstep(uExit, 0.48, 0.80);
+          const orbitStart = THREE.MathUtils.smoothstep(uExit, 0.64, 1.0);
+          exitSpinPhase += dt * (0.34 + (isPlaying ? sample.mid * 0.18 : 0.05)) * orbitStart;
 
-        const endCamZ = isNarrow ? 8.6 : 7.05;
-        const pullZ = THREE.MathUtils.lerp(-1.2, endCamZ + 0.35 * orbitBlend, smoothExit);
-        camera.position.set(
-          hoverX * 0.22 * smoothExit,
-          0.12 - hoverY * 0.12 * smoothExit,
-          pullZ,
-        );
-        camera.lookAt(0, 0, 0);
-        targetFov = THREE.MathUtils.lerp(60, isNarrow ? 44 : 38, smoothExit);
+          cubeGroup.position.set(
+            hoverX * 0.18 * orbitStart,
+            Math.sin(animClock * 0.72) * (0.04 + 0.06 * orbitStart) + (isPlaying ? sample.beatPulse * 0.032 : 0),
+            0,
+          );
+          cubeGroup.scale.setScalar(
+            1 + (isPlaying ? sample.beatPulse * 0.042 + sample.bass * 0.02 : 0.015 * Math.sin(animClock * 0.9)),
+          );
+
+          _euler.set(
+            FACE_TARGETS[0].euler[0] + Math.sin(animClock * 0.46) * 0.15 * orbitStart,
+            FACE_TARGETS[0].euler[1] + exitSpinPhase,
+            FACE_TARGETS[0].euler[2] + Math.sin(animClock * 0.34) * 0.065 * orbitStart,
+          );
+          _combinedQuat.setFromEuler(_euler);
+          cubeGroup.quaternion.slerp(_combinedQuat, 1 - Math.exp(-6.5 * dt));
+
+          const exitSplit = 1 - sealT;
+          const exitAlpha = THREE.MathUtils.smoothstep(cubeLocal, 0.0, 0.22);
+          applyCubeSplit(exitSplit, exitAlpha);
+          seamGlowMat.opacity =
+            (0.42 + (isPlaying ? sample.beatPulse * 0.48 + sample.onsetFlash * 0.24 : Math.sin(animClock * 1.1) * 0.08)) *
+            exitAlpha;
+
+          // Sweeping 3D camera orbit around the closing & sealed cube (continues gracefully once at poem!)
+          const endCamR = isNarrow ? 8.8 : 7.35;
+          const radius = THREE.MathUtils.lerp(2.8, endCamR, THREE.MathUtils.smoothstep(cubeLocal, 0.0, 0.52));
+          const orbitAngle = orbitStart * 1.45 + (uExit >= 0.99 ? Math.sin(animClock * 0.28) * 0.55 : 0);
+          const camX = Math.sin(orbitAngle) * radius + hoverX * 0.24 * orbitStart;
+          const camZ = Math.cos(orbitAngle) * radius;
+          const camY =
+            THREE.MathUtils.lerp(0.18, 1.35, Math.sin(orbitStart * Math.PI)) +
+            0.25 * orbitStart -
+            hoverY * 0.14 * orbitStart;
+
+          camera.position.set(camX, camY, camZ);
+          camera.lookAt(0, 0, 0);
+          camera.rotation.z += -Math.sin(orbitStart * Math.PI) * 0.095;
+          targetFov = THREE.MathUtils.lerp(56, isNarrow ? 44 : 38, THREE.MathUtils.smoothstep(cubeLocal, 0.0, 0.55));
+        }
       }
 
       if (Math.abs(camera.fov - targetFov) > 0.04) {
@@ -2925,13 +2955,14 @@ export function createJourneyWorld(
       // -----------------------------------------------------------------------
       // AURORA WEBGL SANCTUARY TICK (activated earlier for seamless zero-pause entry)
       // -----------------------------------------------------------------------
-      const exitAuroraFade =
-        typeof autoCubeExitP === 'number'
-          ? 1 - THREE.MathUtils.smoothstep(autoCubeExitP, 0.0, 0.48)
-          : 1;
+      const exitU = typeof autoCubeExitP === 'number' ? THREE.MathUtils.clamp(autoCubeExitP, 0, 1) : 0;
+      const isExiting = typeof autoCubeExitP === 'number';
+      const exitAuroraFade = isExiting
+        ? 1 - THREE.MathUtils.smoothstep(exitU, 0.40, 0.56)
+        : 1;
       const showAurora =
         p > 0.54 &&
-        (p < 0.985 || (typeof autoCubeExitP === 'number' && autoCubeExitP < 0.55));
+        (p < 0.985 || (isExiting && exitU < 0.58));
       auroraGroup.visible = showAurora;
       if (showAurora) {
         oceanUniforms.uTime.value = animClock;
@@ -2943,29 +2974,31 @@ export function createJourneyWorld(
         curtainUniforms.uTime.value = animClock;
         curtainUniforms.uMid.value = sample.mid;
         curtainUniforms.uBeat.value = sample.beatPulse;
-        curtainUniforms.uOpacity.value = exitAuroraFade;
 
         particleUniforms.uTime.value = animClock;
         particleUniforms.uTreble.value = sample.treble;
         particleUniforms.uBeat.value = sample.beatPulse;
 
-        // Show the Sanctuary Wall brightly right behind the opening tunnel exit doors (p=0.66..0.792),
-        // then smoothly fade it away leaving a calm darkish backdrop once you come close to read the book!
+        // Show Sanctuary Wall brightly behind opening exit doors (p=0.66..0.792),
+        // fade it out when reading the book, then bring it glowing back as you walk through it on exit!
         const wallFadeIn = THREE.MathUtils.smoothstep(p, 0.66, 0.72);
         const wallCloseFade = 1 - THREE.MathUtils.smoothstep(p, 0.792, 0.832);
-        const wallFadeOut = 1 - THREE.MathUtils.smoothstep(p, 0.96, 0.982);
-        const wallVis = wallFadeIn * wallCloseFade * wallFadeOut * exitAuroraFade;
+        const wallExitReappear = isExiting
+          ? THREE.MathUtils.smoothstep(exitU, 0.05, 0.22) * (1 - THREE.MathUtils.smoothstep(exitU, 0.44, 0.56))
+          : 0;
+        const wallVis = Math.max(wallFadeIn * wallCloseFade * exitAuroraFade, wallExitReappear);
         wallPortraitUniforms.uOpacity.value = wallVis;
         wallPortraitUniforms.uTime.value = animClock;
         wallPortraitUniforms.uBeat.value = isPlaying ? sample.beatPulse : 0;
         wallBackMat.opacity = wallVis * 0.84;
         wallCrownMat.opacity = wallVis * 0.42;
 
-        // Soften aurora sky cleanly on the same cue so the reading view settles into a darkish sanctuary
+        // Soften aurora sky cleanly while reading the book so the backdrop stays calm & darkish
         const curtainCloseFade = 1 - 0.78 * THREE.MathUtils.smoothstep(p, 0.792, 0.832);
-        curtainUniforms.uOpacity.value = exitAuroraFade * curtainCloseFade;
+        const curtainExitLift = isExiting ? THREE.MathUtils.smoothstep(exitU, 0.08, 0.28) * 0.55 : 0;
+        curtainUniforms.uOpacity.value = exitAuroraFade * Math.min(1, curtainCloseFade + curtainExitLift);
 
-        // Bring the 3D BOOK itself gliding forward from over the ripples into dead-center view while rotating in 3D
+        // Bring the 3D BOOK gliding forward while rotating in 3D, then send it FLYING AWAY once closed!
         const singlePageMode = isNarrow || aspect < 1.15;
         const invRev = 1 - bookRev;
         const approachEase = 1 - Math.pow(invRev, 3.6);
@@ -2973,14 +3006,27 @@ export function createJourneyWorld(
         const restZ = singlePageMode ? 11.8 : 10.6;
         const restY = 0.22;
         const restScale = singlePageMode ? 1.02 : 0.98;
-        const bookOffsetX = -bookFocusX * (singlePageMode ? 0.92 : 0.42) * approachEase;
-        const bookOffsetY = THREE.MathUtils.lerp(2.4, restY, approachEase) + Math.sin(invRev * Math.PI) * 0.55;
-        const bookOffsetZ = THREE.MathUtils.lerp(-13.5, restZ, approachEase);
-        // Sweeping multi-axis 3D arrival rotation so the book spins gracefully as it comes close!
-        const bookApproachPitch = (1 - approachEase) * -0.58;
-        const bookApproachYaw = (1 - approachEase) * 1.95;
-        const bookApproachRoll = (1 - approachEase) * 0.34 * Math.sin(invRev * Math.PI * 0.9 + 0.35);
-        const bookApproachScale = THREE.MathUtils.lerp(0.56, restScale, approachEase);
+
+        const flyAwayT = isExiting ? THREE.MathUtils.smoothstep(exitU, 0.0, 0.30) : 0;
+        const flyEase = flyAwayT * flyAwayT * (2.2 - 1.2 * flyAwayT);
+
+        const bookOffsetX =
+          -bookFocusX * (singlePageMode ? 0.92 : 0.42) * approachEase * (1 - flyEase);
+        const bookOffsetY =
+          THREE.MathUtils.lerp(2.4, restY, approachEase) +
+          Math.sin(invRev * Math.PI) * 0.55 +
+          flyEase * 6.8;
+        const bookOffsetZ =
+          THREE.MathUtils.lerp(-13.5, restZ, approachEase) - flyEase * 36.0;
+        const bookApproachPitch = (1 - approachEase) * -0.58 - flyEase * 0.82;
+        const bookApproachYaw = (1 - approachEase) * 1.95 + flyEase * 2.65;
+        const bookApproachRoll =
+          (1 - approachEase) * 0.34 * Math.sin(invRev * Math.PI * 0.9 + 0.35) + flyEase * 0.38;
+        const bookApproachScale = THREE.MathUtils.lerp(
+          THREE.MathUtils.lerp(0.56, restScale, approachEase),
+          0.22,
+          flyEase,
+        );
         passport3d.setApproachPose(
           bookOffsetX,
           bookOffsetY,
@@ -2991,8 +3037,8 @@ export function createJourneyWorld(
           bookApproachScale,
         );
 
-        const passportFadeOut = (1 - THREE.MathUtils.smoothstep(p, 0.968, 0.98)) * exitAuroraFade;
-        const passportReveal = fadeEase * passportFadeOut;
+        const passportFlyFade = isExiting ? 1 - THREE.MathUtils.smoothstep(exitU, 0.16, 0.30) : 1;
+        const passportReveal = fadeEase * passportFlyFade;
         passport3d.setVisibility(passportReveal);
 
         // Smooth scroll-driven single-page focus progression: cover (0) -> 1L, 1R -> ... -> 7R (14),

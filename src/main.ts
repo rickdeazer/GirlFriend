@@ -873,15 +873,16 @@ async function bootstrap(): Promise<void> {
       bookRevealT = Math.min(1, bookRevealT + dt / 1.75);
     }
 
-    // Self-playing Book -> Cube Exit: once she passes the end of the book, the cube reforms smoothly by itself
+    // Self-playing Exit Choreography:
+    // Last cover closes -> book flies away -> walk through wall -> cube closes -> camera orbits into poem
     if (!musicAwakened || journeyProgress < 0.90) {
       cubeExitTriggered = false;
       cubeExitT = 0;
-    } else if (!cubeExitTriggered && journeyProgress >= 0.952) {
+    } else if (!cubeExitTriggered && journeyProgress >= 0.958) {
       cubeExitTriggered = true;
     }
     if (cubeExitTriggered) {
-      cubeExitT = Math.min(1, cubeExitT + dt / 1.95);
+      cubeExitT = Math.min(1, cubeExitT + dt / 4.6);
     }
 
     // Pause 3D world ticks only when fully covered by the ending sky (still renders on resize/scroll)

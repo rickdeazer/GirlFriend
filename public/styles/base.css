@@ -2002,8 +2002,6 @@ body.is-cosmos .portal-sep {
   width: 100%;
   overflow-x: clip;
   overflow-y: visible;
-  perspective: 1400px;
-  perspective-origin: 50% 44%;
   background: #141711;
   color: #f8f1e4;
   margin-top: -18px;
@@ -2031,12 +2029,8 @@ body.is-cosmos .portal-sep {
   height: clamp(148px, 17vw, 224px);
   pointer-events: none;
   z-index: 6;
-  transform: translate3d(
-    calc(var(--poem-px, 0) * -6px),
-    calc(var(--poem-py, 0) * -4px),
-    28px
-  );
-  transition: transform 0.28s ease-out;
+  will-change: transform;
+  transform: translate3d(var(--rose-tx, 0px), var(--rose-ty, 0px), 0);
 }
 
 .poem-rose-border svg {
@@ -2076,10 +2070,10 @@ body.is-cosmos .portal-sep {
   flex-direction: column;
   align-items: center;
   transform-style: preserve-3d;
+  will-change: transform;
   transform:
-    rotateY(calc(var(--poem-px, 0) * 1.4deg))
-    rotateX(calc(var(--poem-py, 0) * -0.8deg));
-  transition: transform 0.25s ease-out;
+    rotateY(var(--inner-ry, 0deg))
+    rotateX(var(--inner-rx, 0deg));
 }
 
 .poem-archival-corners {
@@ -2240,39 +2234,25 @@ body.is-cosmos .portal-sep {
   z-index: 3;
   width: min(100%, 620px);
   transform-style: preserve-3d;
-  perspective: 1200px;
   transform: translate3d(var(--card-shift, 0px), 0, 0) rotate(var(--card-rot, 0deg));
-  filter:
-    drop-shadow(0 26px 28px rgba(6, 8, 6, 0.5))
-    drop-shadow(0 6px 10px rgba(6, 8, 6, 0.34));
-  animation: poem-stone-breathe 9.2s ease-in-out infinite;
-  animation-delay: var(--card-phase, 0s);
-  transform-origin: 50% 4%;
+  transform-origin: 50% 50%;
   will-change: transform;
 }
 
-@keyframes poem-stone-breathe {
-  0%, 100% {
-    transform:
-      translate3d(var(--card-shift, 0px), 0px, -10px)
-      rotateZ(calc(var(--card-rot, 0deg) - 0.85deg))
-      rotateY(-4.5deg)
-      rotateX(3.2deg);
-  }
-  33% {
-    transform:
-      translate3d(calc(var(--card-shift, 0px) + 4px), -6px, 24px)
-      rotateZ(calc(var(--card-rot, 0deg) + 0.55deg))
-      rotateY(4.2deg)
-      rotateX(-2.4deg);
-  }
-  66% {
-    transform:
-      translate3d(calc(var(--card-shift, 0px) - 3px), 3px, 12px)
-      rotateZ(calc(var(--card-rot, 0deg) + 1.05deg))
-      rotateY(1.8deg)
-      rotateX(4.4deg);
-  }
+/* Soft GPU-composited shadow plane behind the slab — preserves real 3D context with zero filter repaint */
+.poem-card-shadow {
+  position: absolute;
+  inset: 8px -6px -22px 10px;
+  z-index: -1;
+  border-radius: 18px;
+  background: radial-gradient(ellipse 72% 68% at 50% 50%, rgba(4, 6, 4, 0.56) 0%, rgba(4, 6, 4, 0.26) 56%, rgba(4, 6, 4, 0) 82%);
+  transform: translate3d(10px, 20px, -42px);
+  pointer-events: none;
+}
+
+.poem-card-shadow--tag {
+  inset: 6px -4px -18px 8px;
+  transform: translate3d(8px, 16px, -34px);
 }
 
 /* Deep hand-hewn 3D extruded basalt slab & chamfered limestone bevel behind every tablet */
@@ -2282,6 +2262,7 @@ body.is-cosmos .portal-sep {
   inset: 0;
   pointer-events: none;
   border-radius: 1px;
+  backface-visibility: hidden;
 }
 
 .poem-card-slab {
@@ -2316,17 +2297,8 @@ body.is-cosmos .portal-sep {
     inset 0 0 0 1px rgba(68, 60, 52, 0.38);
   color: #26201c;
   transform-style: preserve-3d;
-  will-change: transform;
-  transform:
-    perspective(1000px)
-    translate3d(
-      calc(var(--poem-px, 0) * 5px),
-      0,
-      var(--stanza-z, 0px)
-    )
-    rotateX(var(--stanza-rx, 0deg))
-    rotateY(calc(var(--poem-px, 0) * 3deg));
-  transition: transform 0.24s ease-out, background 0.35s ease;
+  backface-visibility: hidden;
+  transition: background 0.35s ease;
 }
 
 /* Four unique hand-cut scissor-edge silhouettes (shared by slab, rim & front face!) */
@@ -2410,16 +2382,10 @@ body.is-cosmos .portal-sep {
 }
 
 .poem-inline-stanza.is-lit {
-  transform:
-    perspective(1000px)
-    translate3d(
-      calc(var(--poem-px, 0) * 4px),
-      calc(-2px - var(--wf-playing) * var(--wf-beat) * 5px),
-      calc(var(--stanza-z, 0px) + 14px)
-    )
-    rotateX(var(--stanza-rx, 0deg))
-    rotateY(calc(var(--poem-px, 0) * 2.2deg))
-    scale(calc(1 + var(--wf-playing) * var(--wf-beat) * 0.014));
+  box-shadow:
+    inset 3px 3px 2px rgba(255, 250, 240, 0.68),
+    inset -4px -5px 6px rgba(48, 42, 36, 0.42),
+    inset 0 0 0 1px rgba(158, 27, 50, 0.38);
 }
 
 /* Punched brass eyelets where the twine rope threads through */
@@ -2526,22 +2492,19 @@ body.is-cosmos .portal-sep {
   hanging-punctuation: first last;
   text-align: center;
   opacity: 0;
-  filter: blur(9px);
-  letter-spacing: 0.045em;
-  transform: translateY(10px) scale(0.985);
+  letter-spacing: 0.03em;
+  transform: translate3d(0, 12px, 0);
   transition:
-    opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 1.15s cubic-bezier(0.22, 1, 0.36, 1),
-    letter-spacing 1.15s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 1.05s cubic-bezier(0.22, 1, 0.36, 1);
-  transition-delay: calc(var(--line-idx, 0) * 165ms);
+    opacity 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+    letter-spacing 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--line-idx, 0) * 110ms);
 }
 
 .poem-inline-stanza.is-revealed .poem-inline-line {
   opacity: 1;
-  filter: blur(0);
   letter-spacing: 0em;
-  transform: translateY(0) scale(1);
+  transform: translate3d(0, 0, 0);
 }
 
 .poem-inline-line em {
@@ -2603,12 +2566,7 @@ body.is-cosmos .portal-sep {
     inset 2.5px 2.5px 2px rgba(255, 250, 240, 0.56),
     inset -3px -4px 5px rgba(42, 36, 30, 0.44);
   transform-style: preserve-3d;
-  transform:
-    perspective(1000px)
-    translate3d(calc(var(--poem-px, 0) * 4px), 0, var(--stanza-z, 0px))
-    rotateX(var(--stanza-rx, 0deg))
-    rotateY(calc(var(--poem-px, 0) * 2.6deg));
-  transition: transform 0.24s ease-out;
+  backface-visibility: hidden;
 }
 
 .poem-footer-tag::before {
@@ -2679,7 +2637,8 @@ body.is-cosmos .portal-sep {
   min-height: 122vh;
   background: #04040a;
   color: #fdf7f0;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   cursor: pointer;
 }
 
@@ -2705,54 +2664,50 @@ body.is-cosmos .portal-sep {
 .ending-stage-inner {
   position: relative;
   z-index: 2;
-  max-width: 980px;
+  width: 100%;
   margin: 0 auto;
-  padding: clamp(72px, 11vh, 118px) clamp(20px, 5vw, 56px) clamp(88px, 12vh, 132px);
+  padding: 0 0 clamp(88px, 12vh, 132px);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  perspective: 1400px;
-  transform-style: preserve-3d;
 }
 
-.ending-observatory-stage {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(20px, 3.2vh, 32px);
-}
-
-/* Open twilight sky window framed by a whisper-thin elliptical arc where the constellation heart forms */
-.ending-constellation-window {
+/* Full-viewport scroll track: Scattered -> fall & build I -> fall & build Heart -> fall & build U */
+.ending-flower-stage {
   position: relative;
-  width: min(100%, 680px);
-  min-height: clamp(280px, 40vh, 390px);
-  padding: 28px 20px;
+  width: 100%;
+  height: 330vh;
+  pointer-events: none;
+}
+
+.ending-flower-sticky {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ending-flower-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 14;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* All finale text sits cleanly AFTER the flower stage so every shape stays 100% visible */
+.ending-after-heart {
+  width: 100%;
+  max-width: 780px;
+  padding: clamp(32px, 5vh, 64px) clamp(20px, 5vw, 56px) 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.ending-constellation-arc {
-  position: absolute;
-  left: 50%;
-  top: 44%;
-  width: clamp(220px, 36vw, 320px);
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%) scale(0.96);
-  border-radius: 50%;
-  border: 1px solid rgba(232, 198, 130, 0.14);
-  pointer-events: none;
-  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.6s ease;
-}
-
-.ending-constellation-window.is-aligned .ending-constellation-arc {
-  transform: translate(-50%, -50%) scale(1.1);
-  border-color: rgba(253, 230, 138, 0.36);
+  gap: clamp(14px, 2.2vh, 22px);
 }
 
 .ending-eyebrow {
@@ -2804,116 +2759,6 @@ body.is-cosmos .portal-sep {
     skewX(calc(var(--wf-skew) * 0.55));
 }
 
-.ending-window-prompt {
-  position: relative;
-  z-index: 2;
-  margin-top: 6px;
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.64rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: rgba(248, 239, 230, 0.58);
-}
-
-/* Restrained, architectural, strictly SHADOW-FREE engraved brass trigger button */
-.ending-sky-btn {
-  position: relative;
-  z-index: 4;
-  min-width: min(86vw, 320px);
-  padding: 18px 36px;
-  border: 1px solid rgba(232, 198, 130, 0.64);
-  background: rgba(14, 7, 16, 0.62);
-  color: #f8e5b9;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  overflow: hidden;
-  box-shadow: none;
-  text-shadow: none;
-  filter: none;
-  transition:
-    border-color 0.28s ease,
-    color 0.28s ease,
-    background-color 0.28s ease,
-    transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.ending-sky-btn::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(232, 198, 130, 0.16), rgba(251, 113, 133, 0.18), rgba(232, 198, 130, 0.16));
-  transform: scaleX(0);
-  transform-origin: center;
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
-}
-
-.ending-btn-frame {
-  position: absolute;
-  inset: 4px;
-  border: 1px solid rgba(232, 198, 130, 0.28);
-  pointer-events: none;
-}
-
-.ending-btn-corner {
-  position: absolute;
-  top: 50%;
-  width: 6px;
-  height: 6px;
-  background: #fde68a;
-  transform: translateY(-50%) rotate(45deg);
-  pointer-events: none;
-  transition: transform 0.3s ease, background-color 0.3s ease;
-}
-
-.ending-btn-corner--l { left: -3.5px; }
-.ending-btn-corner--r { right: -3.5px; }
-
-.ending-btn-label {
-  position: relative;
-  z-index: 2;
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  text-shadow: none;
-}
-
-.ending-sky-btn:hover,
-.ending-sky-btn.is-lit {
-  border-color: #fde68a;
-  color: #ffffff;
-  background: rgba(94, 18, 40, 0.42);
-  box-shadow: none;
-  text-shadow: none;
-  filter: none;
-}
-
-.ending-sky-btn:hover::before,
-.ending-sky-btn.is-lit::before {
-  transform: scaleX(1);
-}
-
-.ending-sky-btn:hover .ending-btn-corner,
-.ending-sky-btn.is-lit .ending-btn-corner {
-  transform: translateY(-50%) rotate(45deg) scale(1.25);
-  background: #fda4af;
-}
-
-.ending-sky-btn:active {
-  transform: scale(0.985);
-  box-shadow: none;
-  filter: none;
-}
-
-.ending-sky-btn:focus-visible {
-  outline: 1px solid #fde68a;
-  outline-offset: 6px;
-}
-
 .ending-subtitle {
   margin-top: 2px;
   max-width: 50ch;
@@ -2928,6 +2773,7 @@ body.is-cosmos .portal-sep {
 .ending-chronometer {
   width: 100%;
   max-width: 720px;
+  padding-inline: clamp(20px, 5vw, 48px);
   margin-top: clamp(52px, 8vh, 84px);
   display: flex;
   flex-direction: column;
@@ -3015,6 +2861,7 @@ body.is-cosmos .portal-sep {
 .ending-keepsake-wrap {
   width: 100%;
   max-width: 600px;
+  padding-inline: clamp(20px, 5vw, 48px);
   margin-top: clamp(60px, 10vh, 92px);
   display: flex;
   flex-direction: column;
@@ -3452,17 +3299,12 @@ body.is-cosmos .portal-sep {
   }
 
   .ending-stage-inner {
-    padding-top: clamp(64px, 9vh, 96px);
+    padding-top: 0;
     padding-bottom: 100px;
   }
 
-  .ending-constellation-window {
-    min-height: 260px;
-  }
-
-  .ending-sky-btn {
-    min-width: min(92vw, 310px);
-    padding: 16px 24px;
+  .ending-flower-stage {
+    height: 300vh;
   }
 
   .ending-chrono-strip {
@@ -3559,7 +3401,6 @@ body.is-cosmos .portal-sep {
   .poem-inline-line em,
   .ending-headline-lead,
   .ending-headline-accent,
-  .ending-sky-btn,
   .poem-reveal,
   .poem-inline-line,
   .poem-ink-art.poem-reveal {

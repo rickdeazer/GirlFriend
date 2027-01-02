@@ -342,6 +342,8 @@ export function createPoemSection(): PoemSectionController {
     variant: number;
     fromYFrac: number;
     toYFrac: number;
+    lastW: number;
+    lastH: number;
   }
   const liveRopes: LiveRopeEntry[] = [];
 
@@ -412,6 +414,8 @@ export function createPoemSection(): PoemSectionController {
       variant,
       fromYFrac: 0.5,
       toYFrac: 0.5,
+      lastW: 0,
+      lastH: 0,
     };
     liveRopes.push(entry);
 
@@ -456,7 +460,19 @@ export function createPoemSection(): PoemSectionController {
   flow.appendChild(leadRope.wrap);
   let pendingRope: LiveRopeEntry | null = leadRope.entry;
 
+  interface CardMotionEntry {
+    shell: HTMLDivElement;
+    face: HTMLElement;
+    baseRot: number;
+    baseShift: number;
+    phase: number;
+    smoothRx: number;
+    smoothZ: number;
+    staticTop: number;
+    staticHeight: number;
+  }
   const stanzaEls: HTMLElement[] = [];
+  const cardMotions: CardMotionEntry[] = [];
   const cardTilts = [-2.1, 1.85, -1.65, 2.05];
   const cardOffsets = [-16, 18, -12, 16];
 
@@ -501,6 +517,11 @@ export function createPoemSection(): PoemSectionController {
     botEyelet.setAttribute('aria-hidden', 'true');
     block.appendChild(botEyelet);
 
+    // Soft unclipped shadow plane sitting behind the basalt slab (zero CPU filter drop-shadow!)
+    const shadowPlane = document.createElement('span');
+    shadowPlane.className = 'poem-card-shadow';
+    shadowPlane.setAttribute('aria-hidden', 'true');
+
     // Solid 3D object thickness layers extruded behind the front hand-cut face
     const backSlab = document.createElement('span');
     backSlab.className = `poem-card-slab poem-card-slab--v${shapeVariant}`;
@@ -509,11 +530,23 @@ export function createPoemSection(): PoemSectionController {
     midRim.className = `poem-card-rim poem-card-rim--v${shapeVariant}`;
     midRim.setAttribute('aria-hidden', 'true');
 
+    shell.appendChild(shadowPlane);
     shell.appendChild(backSlab);
     shell.appendChild(midRim);
     shell.appendChild(block);
     flow.appendChild(shell);
     stanzaEls.push(block);
+    cardMotions.push({
+      shell,
+      face: block,
+      baseRot: cardTilts[shapeVariant],
+      baseShift: cardOffsets[shapeVariant],
+      phase: idx * 1.45,
+      smoothRx: 0,
+      smoothZ: 0,
+      staticTop: 0,
+      staticHeight: 0,
+    });
     revealTargets.push(block);
 
     // Link previous rope's bottom knot to this card's live top brass eyelet
@@ -573,11 +606,26 @@ export function createPoemSection(): PoemSectionController {
     pendingRope = null;
   }
 
+  const footerShadow = document.createElement('span');
+  footerShadow.className = 'poem-card-shadow poem-card-shadow--tag';
+  footerShadow.setAttribute('aria-hidden', 'true');
+  footerShell.appendChild(footerShadow);
   footerShell.appendChild(footerSlab);
   footerShell.appendChild(footerRim);
   footerShell.appendChild(footerRow);
   flow.appendChild(footerShell);
   stanzaEls.push(footerRow);
+  cardMotions.push({
+    shell: footerShell,
+    face: footerRow,
+    baseRot: -1.4,
+    baseShift: 0,
+    phase: 2.1,
+    smoothRx: 0,
+    smoothZ: 0,
+    staticTop: 0,
+    staticHeight: 0,
+  });
   revealTargets.push(footerRow);
 
   const continueCue = document.createElement('a');
@@ -639,6 +687,18 @@ export function createPoemSection(): PoemSectionController {
       phase: Math.random() * Math.PI * 2,
       tone: tones[i % tones.length],
     }));
+    // Measure un-transformed vertical offsets relative to flow for stutter-free scroll math
+    const flowRect = flow.getBoundingClientRect();
+    for (let i = 0; i < cardMotions.length; i++) {
+      const m = cardMotions[i];
+      m.staticTop = m.shell.offsetTop + flowRect.top - rect.top;
+      m.staticHeight = m.shell.offsetHeight || 220;
+    }
+    // Reset cached SVG viewBox sizes so resize refreshes them cleanly
+    for (let i = 0; i < liveRopes.length; i++) {
+      liveRopes[i].lastW = 0;
+      liveRopes[i].lastH = 0;
+    }
   };
   resizeAmbient();
   window.addEventListener('resize', resizeAmbient);
@@ -669,81 +729,12 @@ export function createPoemSection(): PoemSectionController {
       lastTickMs = now;
       animSec += dt;
 
-      // Smooth 3D perspective tilt driven by scroll position & pointer across the whole poem
-      if (!prefersReducedMotion) {
-        smoothPtrX += (ptrX - smoothPtrX) * (1 - Math.exp(-5 * dt));
-        smoothPtrY += (ptrY - smoothPtrY) * (1 - Math.exp(-5 * dt));
-        section.style.setProperty('--poem-px', smoothPtrX.toFixed(3));
-        section.style.setProperty('--poem-py', smoothPtrY.toFixed(3));
-
-        const vh = window.innerHeight || 800;
-        const sRect = section.getBoundingClientRect();
-        const sectionP = Math.max(0, Math.min(1, (vh - sRect.top) / Math.max(1, sRect.height + vh)));
-        section.style.setProperty('--poem-scroll-p', sectionP.toFixed(4));
-
-        // Update each stanza's real 3D tilt & Z elevation as it travels through viewport center
-        for (let i = 0; i < stanzaEls.length; i++) {
-          const el = stanzaEls[i];
-          const r = el.getBoundingClientRect();
-          const rel = ((r.top + r.height * 0.5) / vh - 0.5) * 2; // -1 top, 0 center, +1 bottom
-          const clampedRel = Math.max(-1.3, Math.min(1.3, rel));
-          const rotX = -clampedRel * 11;
-          const depthZ = (1 - Math.min(1, Math.abs(clampedRel))) * 34 - Math.abs(clampedRel) * 14;
-          el.style.setProperty('--stanza-rx', `${rotX.toFixed(2)}deg`);
-          el.style.setProperty('--stanza-z', `${depthZ.toFixed(1)}px`);
-        }
-      }
-
-      // Lock EVERY rope SVG curve, braid, shadow, wisp & knot onto the LIVE moving eyelet coordinates!
-      const sVisRect = section.getBoundingClientRect();
+      // Single visibility check — skip all DOM updates & canvas draws when far offscreen
       const vHeight = window.innerHeight || 800;
-      if (sVisRect.bottom > -260 && sVisRect.top < vHeight + 260) {
-        for (let i = 0; i < liveRopes.length; i++) {
-          const rope = liveRopes[i];
-          if (!rope.fromEl || !rope.toEl) continue;
-          const wR = rope.wrap.getBoundingClientRect();
-          if (wR.width < 2 || wR.height < 2) continue;
-          const fR = rope.fromEl.getBoundingClientRect();
-          const tR = rope.toEl.getBoundingClientRect();
+      const sVisRect = section.getBoundingClientRect();
+      const isNearViewport = sVisRect.bottom > -260 && sVisRect.top < vHeight + 260;
 
-          const x1 = fR.left + fR.width * 0.5 - wR.left;
-          const y1 = fR.top + fR.height * rope.fromYFrac - wR.top;
-          const x2 = tR.left + tR.width * 0.5 - wR.left;
-          const y2 = tR.top + tR.height * rope.toYFrac - wR.top;
-
-          const dx = x2 - x1;
-          const dy = y2 - y1;
-          const sway = prefersReducedMotion ? 0 : Math.sin(animSec * 1.35 + rope.variant * 1.4) * 2.1;
-          const bow = (rope.variant % 2 === 0 ? -1 : 1) * Math.min(14, Math.abs(dy) * 0.12) + sway;
-
-          const c1x = x1 + dx * 0.28 + bow;
-          const c1y = y1 + dy * 0.36;
-          const c2x = x1 + dx * 0.72 - bow * 0.4;
-          const c2y = y1 + dy * 0.66;
-
-          const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
-          const shD = `M ${(x1 + 4).toFixed(1)} ${(y1 + 3).toFixed(1)} C ${(c1x + 5).toFixed(1)} ${(c1y + 3).toFixed(1)}, ${(c2x + 5).toFixed(1)} ${(c2y + 3).toFixed(1)}, ${(x2 + 4).toFixed(1)} ${(y2 + 3).toFixed(1)}`;
-
-          const midX = (x1 + x2) * 0.5 + bow * 0.22;
-          const midY = (y1 + y2) * 0.5;
-          const wispD =
-            `M ${(midX - 2).toFixed(1)} ${(midY - 8).toFixed(1)} l -7 -4 ` +
-            `M ${(midX + 2).toFixed(1)} ${(midY + 6).toFixed(1)} l 6 5 ` +
-            `M ${(c1x * 0.4 + x1 * 0.6 + 2).toFixed(1)} ${(y1 + dy * 0.28).toFixed(1)} l 6 -4 ` +
-            `M ${(c2x * 0.4 + x2 * 0.6 - 2).toFixed(1)} ${(y1 + dy * 0.72).toFixed(1)} l -6 4`;
-
-          rope.svg.setAttribute('viewBox', `0 0 ${wR.width.toFixed(1)} ${wR.height.toFixed(1)}`);
-          rope.corePath.setAttribute('d', d);
-          rope.darkStrand.setAttribute('d', d);
-          rope.lightStrand.setAttribute('d', d);
-          rope.shadowPath.setAttribute('d', shD);
-          rope.wispsPath.setAttribute('d', wispD);
-          rope.knotTop.setAttribute('transform', `translate(${x1.toFixed(1)} ${y1.toFixed(1)})`);
-          rope.knotBot.setAttribute('transform', `translate(${x2.toFixed(1)} ${y2.toFixed(1)})`);
-        }
-      }
-
-      // Sync stanza beat highlight
+      // Sync stanza beat highlight even when scrolling lightly
       if (stanzaEls.length) {
         const nextLitIdx = sample.isPlaying ? Math.floor(sample.beatIndex / 6) % stanzaEls.length : -1;
         if (nextLitIdx !== lastLitIdx) {
@@ -752,6 +743,123 @@ export function createPoemSection(): PoemSectionController {
           });
           lastLitIdx = nextLitIdx;
         }
+      }
+
+      if (!isNearViewport) return;
+
+      // PASS 1 (Pure JS + Write-only): Update pointer parallax & ONE unified 3D transform per stone card shell
+      if (!prefersReducedMotion) {
+        const ptrEase = 1 - Math.exp(-5.5 * dt);
+        smoothPtrX += (ptrX - smoothPtrX) * ptrEase;
+        smoothPtrY += (ptrY - smoothPtrY) * ptrEase;
+        const roseX = (-smoothPtrX * 6).toFixed(2);
+        const roseY = (-smoothPtrY * 4).toFixed(2);
+        const innerRotY = (smoothPtrX * 1.35).toFixed(2);
+        const innerRotX = (-smoothPtrY * 0.75).toFixed(2);
+        section.style.setProperty('--rose-tx', `${roseX}px`);
+        section.style.setProperty('--rose-ty', `${roseY}px`);
+        section.style.setProperty('--inner-ry', `${innerRotY}deg`);
+        section.style.setProperty('--inner-rx', `${innerRotX}deg`);
+
+        const cardEase = 1 - Math.exp(-9 * dt);
+        const beatLift = sample.isPlaying ? sample.beatPulse : 0;
+
+        for (let i = 0; i < cardMotions.length; i++) {
+          const m = cardMotions[i];
+          // Exact scroll-relative card center without calling getBoundingClientRect() inside a write loop!
+          const estCenterY = sVisRect.top + m.staticTop + m.staticHeight * 0.5;
+          const rel = Math.max(-1.25, Math.min(1.25, (estCenterY / vHeight - 0.5) * 2));
+          const targetRx = -rel * 8.5;
+          const targetZ = (1 - Math.min(1, Math.abs(rel))) * 26 - Math.abs(rel) * 10;
+
+          m.smoothRx += (targetRx - m.smoothRx) * cardEase;
+          m.smoothZ += (targetZ - m.smoothZ) * cardEase;
+
+          // Gentle organic stone breathing locked into the exact same transform matrix
+          const bT = animSec * 0.72 + m.phase;
+          const driftX = m.baseShift + Math.sin(bT * 0.85) * 3.0 + smoothPtrX * 3.5;
+          const driftY = Math.cos(bT * 0.92) * 3.2;
+          const isLit = m.face.classList.contains('is-lit');
+          const litZ = isLit ? 12 + beatLift * 6 : 0;
+          const rotZ = m.baseRot + Math.sin(bT * 0.65) * 0.65;
+          const rotY = Math.cos(bT * 0.58) * 3.2 + smoothPtrX * 2.2;
+          const rotX = m.smoothRx + Math.sin(bT * 0.78) * 2.0 - smoothPtrY * 1.1;
+
+          m.shell.style.transform =
+            `translate3d(${driftX.toFixed(2)}px, ${driftY.toFixed(2)}px, ${(m.smoothZ + litZ).toFixed(2)}px) ` +
+            `rotateZ(${rotZ.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) rotateX(${rotX.toFixed(2)}deg)`;
+        }
+      }
+
+      // PASS 2 (Single batched Read pass for all rope endpoints — zero interleaved writes!)
+      const ropeCoords: Array<{
+        rope: LiveRopeEntry;
+        w: number;
+        h: number;
+        x1: number;
+        y1: number;
+        x2: number;
+        y2: number;
+      }> = [];
+      for (let i = 0; i < liveRopes.length; i++) {
+        const rope = liveRopes[i];
+        if (!rope.fromEl || !rope.toEl) continue;
+        const wR = rope.wrap.getBoundingClientRect();
+        if (wR.width < 2 || wR.height < 2) continue;
+        const fR = rope.fromEl.getBoundingClientRect();
+        const tR = rope.toEl.getBoundingClientRect();
+        ropeCoords.push({
+          rope,
+          w: wR.width,
+          h: wR.height,
+          x1: fR.left + fR.width * 0.5 - wR.left,
+          y1: fR.top + fR.height * rope.fromYFrac - wR.top,
+          x2: tR.left + tR.width * 0.5 - wR.left,
+          y2: tR.top + tR.height * rope.toYFrac - wR.top,
+        });
+      }
+
+      // PASS 3 (Write-only SVG updates — viewBox cached so zero SVG layout thrash!)
+      for (let i = 0; i < ropeCoords.length; i++) {
+        const rc = ropeCoords[i];
+        const {rope, w, h, x1, y1, x2, y2} = rc;
+
+        const rw = Math.round(w);
+        const rh = Math.round(h);
+        if (rw !== rope.lastW || rh !== rope.lastH) {
+          rope.svg.setAttribute('viewBox', `0 0 ${rw} ${rh}`);
+          rope.lastW = rw;
+          rope.lastH = rh;
+        }
+
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const sway = prefersReducedMotion ? 0 : Math.sin(animSec * 1.35 + rope.variant * 1.4) * 1.8;
+        const bow = (rope.variant % 2 === 0 ? -1 : 1) * Math.min(13, Math.abs(dy) * 0.12) + sway;
+
+        const c1x = x1 + dx * 0.28 + bow;
+        const c1y = y1 + dy * 0.36;
+        const c2x = x1 + dx * 0.72 - bow * 0.4;
+        const c2y = y1 + dy * 0.66;
+
+        const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+        const shD = `M ${(x1 + 4).toFixed(1)} ${(y1 + 3).toFixed(1)} C ${(c1x + 5).toFixed(1)} ${(c1y + 3).toFixed(1)}, ${(c2x + 5).toFixed(1)} ${(c2y + 3).toFixed(1)}, ${(x2 + 4).toFixed(1)} ${(y2 + 3).toFixed(1)}`;
+
+        const midX = (x1 + x2) * 0.5 + bow * 0.22;
+        const midY = (y1 + y2) * 0.5;
+        const wispD =
+          `M ${(midX - 2).toFixed(1)} ${(midY - 8).toFixed(1)} l -7 -4 ` +
+          `M ${(midX + 2).toFixed(1)} ${(midY + 6).toFixed(1)} l 6 5 ` +
+          `M ${(c1x * 0.4 + x1 * 0.6 + 2).toFixed(1)} ${(y1 + dy * 0.28).toFixed(1)} l 6 -4 ` +
+          `M ${(c2x * 0.4 + x2 * 0.6 - 2).toFixed(1)} ${(y1 + dy * 0.72).toFixed(1)} l -6 4`;
+
+        rope.corePath.setAttribute('d', d);
+        rope.darkStrand.setAttribute('d', d);
+        rope.lightStrand.setAttribute('d', d);
+        rope.shadowPath.setAttribute('d', shD);
+        rope.wispsPath.setAttribute('d', wispD);
+        rope.knotTop.setAttribute('transform', `translate(${x1.toFixed(1)} ${y1.toFixed(1)})`);
+        rope.knotBot.setAttribute('transform', `translate(${x2.toFixed(1)} ${y2.toFixed(1)})`);
       }
 
       if (!aCtx) return;
