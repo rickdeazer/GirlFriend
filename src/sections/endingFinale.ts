@@ -222,7 +222,7 @@ export function createEndingFinale(callbacks: {
           <div class="ending-letter-body">${letterParagraphs}</div>
           <p class="ending-letter-sign">${escapeHtml(env.ENDING_FINAL_LETTER_SIGN)}</p>
           <div class="ending-letter-knot">
-            <canvas data-letter-knot width="120" height="58" aria-hidden="true"></canvas>
+            <img id="Rickimage" src="./src/assets/images/love_you_mish1.png">
           </div>
         </article>
       </div>

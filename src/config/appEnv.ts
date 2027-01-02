@@ -114,7 +114,7 @@ export const DEFAULT_APP_ENV: AppEnvConfig = {
   PASSWORD_ERROR_TEXT: 'Not quite the name on this seal — try again.',
   PASSWORD_HINT: 'The name shining quietly in the top corner of our world.',
 
-  AUDIO_TRACK_URL: '/assets/audio/Rema - Oh No.mp3',
+  AUDIO_TRACK_URL: '/assets/audio/faouzia.m4a',
   AUDIO_DEFAULT_VOLUME: 0.78,
 
   LAUNCH_MODE: 'testing',

@@ -82,7 +82,7 @@ window.APP_ENV = {
    * Allowed: root-relative path like '/assets/audio/Rema - Oh No.mp3', full https URL,
    *          or '' to auto-detect `/src/assets/audio/background-song.*`
    */
-  AUDIO_TRACK_URL: '/assets/audio/Rema - Oh No.mp3',
+  AUDIO_TRACK_URL: '/assets/audio/faouzia.m4a',
 
   /**
    * Starting volume level.
@@ -107,10 +107,10 @@ window.APP_ENV = {
    *   Visitor local midnight: '2027-01-01T00:00:00'
    *   Kenya time (EAT +03:00): '2027-01-01T00:00:00+03:00'
    */
-  LAUNCH_TARGET_ISO: '2027-01-01T10:00:00',
+  LAUNCH_TARGET_ISO: '2027-01-02T21:40:00',
 
   LAUNCH_COUNTDOWN_TITLE: 'A gift from RickDeazer',
-  LAUNCH_COUNTDOWN_FOOTER: 'Opens tomorrow at 11:30 · 2027',
+  LAUNCH_COUNTDOWN_FOOTER: 'Opens today at 09:40 · 2027',
   LAUNCH_REVEAL_HEADLINE: 'Happy New Year',
   LAUNCH_REVEAL_SUBTITLE: 'A gift from RickDeazer',
   LAUNCH_REVEAL_YEAR: '2027',
@@ -238,7 +238,7 @@ window.APP_ENV = {
   // 7. GRAND FINALE / ENDING SECTION (Appears right after the Poem)
   // --------------------------------------------------------------------------
   /** Quiet tracked label above the bold finale message. Allowed: any string. */
-  ENDING_EYEBROW: 'The Final Chapter · MICK',
+  ENDING_EYEBROW: 'Mish n Rick · MICK',
 
   /** First half of the bold ending headline (crisp ivory). Allowed: any string. */
   ENDING_HEADLINE_LEAD: 'This is the end,',
@@ -248,7 +248,7 @@ window.APP_ENV = {
 
   /** Short emotional line beneath the bold headline. Allowed: any string. */
   ENDING_SUBTITLE:
-    'I made every page, every song, and every item with skill, precision and Love; the preface to everything waiting ahead of us.',
+    'Built by hand and heart—every page, every song, every detail—to show you my devotion. This is only the prologue.',
 
   /** Primary button that releases a choreographed shower of lanterns & constellation heart. */
   ENDING_BUTTON_TEXT: 'MISH; CLICK AND SEE',
@@ -294,11 +294,11 @@ window.APP_ENV = {
   /** Body paragraphs inside the opened final keepsake letter. Allowed: array of strings. */
   ENDING_FINAL_LETTER_BODY: [
     'So many things happened in 2026, that I"d rather not mention. I hereby acknowledge the bad I might have done, the moments I might have angered you, and few times I failed to deliver my promises.',
-    'I want more happy days together, I want us even more closer, we prepare more meals together, n unipashie maji ya ndimu n tupike puncakes, n also do all crazy things together my love. Here"s to more success in our relationship my love. Najua you also did me some wrongs and I want you to know that nshaa kusamehea pia coz I know it will never happen again.','A promise of true love.',
+    'I want more happy days together, I want us even more closer, we prepare more meals together, n unipashie maji ya ndimu n tupike puncakes, n also do all crazy things together my love. Here"s to more success in our relationship my love. Najua you also did me some wrongs and I want you to know that nshaa kusamehea pia coz I know it will never happen again.','A promise of true love. With you till infinity.',
   ],
 
   /** Sign-off at the bottom of the fFinal keepsake letter. Allowed: any string. */
-  ENDING_FINAL_LETTER_SIGN: 'Love you so so much.    RickDeazer',
+  ENDING_FINAL_LETTER_SIGN: 'Lovely Rick.',
 
   /** Legacy plain footer text (currently superseded by the rotating 3D cuboid footer). */
   ENDING_FOOTER_LINE: 'Crafted for Mishelle Bonareri · With all my love, RickDeazer',
