@@ -2,10 +2,13 @@ import {drawBloodHeart, drawCrimsonRose, drawInkKnot} from '../art/crimsonInkArt
 import type {WaveformSample} from '../audio/waveformEngine.ts';
 import {getAppEnv} from '../config/appEnv.ts';
 import {createHeartFinale3D} from '../three/heartFinale3d.ts';
+import {createEndingMediaSanctuary} from './endingMediaSanctuary.ts';
 
 export interface EndingFinaleController {
   element: HTMLElement;
   tick: (dt: number, sample: WaveformSample, isVisible: boolean) => void;
+  pauseMedia: () => void;
+  isMediaPlaying: () => boolean;
   destroy: () => void;
 }
 
@@ -125,6 +128,7 @@ function pad2(n: number): string {
 export function createEndingFinale(callbacks: {
   onReplayTop: () => void;
   onJumpToBook: () => void;
+  onMediaTakeover?: (active: boolean) => void;
 }): EndingFinaleController {
   const env = getAppEnv();
   const prefersReducedMotion =
@@ -321,6 +325,9 @@ export function createEndingFinale(callbacks: {
         <span class="ending-heart3d-hint" data-heart3d-hint>Drag to turn</span>
       </div>
 
+      <!-- Ambient Screening Room (All Site Videos) & Sequential Song Listening Lounge -->
+      <div class="ending-media-mount" data-media-sanctuary-mount></div>
+
       <!-- Quiet Editorial Footer Navigation -->
       <footer class="ending-footer">
         <div class="ending-footer-links">
@@ -393,6 +400,17 @@ export function createEndingFinale(callbacks: {
   const heartArrowText = section.querySelector('[data-arrow-text]') as SVGTextElement | null;
   const heartCaption = section.querySelector('[data-heart3d-caption]') as HTMLElement | null;
   const heartHint = section.querySelector('[data-heart3d-hint]') as HTMLElement | null;
+  const mediaMount = section.querySelector('[data-media-sanctuary-mount]') as HTMLElement | null;
+
+  const mediaSanctuary = createEndingMediaSanctuary({
+    videos: env.ENDING_VIDEOS,
+    songs: env.ENDING_SONGS,
+    defaultVolume: env.AUDIO_DEFAULT_VOLUME,
+    onMediaTakeover: (active) => {
+      callbacks.onMediaTakeover?.(active);
+    },
+  });
+  mediaMount?.appendChild(mediaSanctuary.element);
 
   const arrowMessages = ['I Rick', 'Loves You Mish', 'So so much'];
   let arrowStage = 0;
@@ -1031,7 +1049,7 @@ export function createEndingFinale(callbacks: {
   // Tap/click anywhere in the ending sky (except buttons/letter) to release a lantern with a note & ripple
   section.addEventListener('click', (e) => {
     const target = e.target as HTMLElement | null;
-    if (target?.closest('button, a, article[data-letter-card]')) return;
+    if (target?.closest('button, a, input, video, article[data-letter-card], [data-media-sanctuary]')) return;
     const rect = section.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
@@ -1521,9 +1539,17 @@ export function createEndingFinale(callbacks: {
       const heartVisible =
         heartRect.top < window.innerHeight * 1.15 && heartRect.bottom > -120;
       heart3d.tick(dt, sample, heartVisible);
+      mediaSanctuary.syncScroll();
+    },
+    pauseMedia() {
+      mediaSanctuary.pauseAll();
+    },
+    isMediaPlaying() {
+      return mediaSanctuary.isAnyPlaying();
     },
     destroy() {
       window.removeEventListener('resize', onResize);
+      mediaSanctuary.destroy();
       heart3d.dispose();
     },
   };

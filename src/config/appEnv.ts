@@ -1,3 +1,16 @@
+export interface EndingSongItem {
+  title: string;
+  subtitle?: string;
+  url: string;
+}
+
+export interface EndingVideoItem {
+  title: string;
+  subtitle?: string;
+  url: string;
+  featured?: boolean;
+}
+
 export interface AppEnvConfig {
   RECIPIENT_NAME: string;
   CORNER_LOGO: string;
@@ -87,6 +100,8 @@ export interface AppEnvConfig {
   ENDING_FINAL_LETTER_SALUTATION: string;
   ENDING_FINAL_LETTER_BODY: string[];
   ENDING_FINAL_LETTER_SIGN: string;
+  ENDING_SONGS: EndingSongItem[];
+  ENDING_VIDEOS: EndingVideoItem[];
   ENDING_FOOTER_LINE: string;
 }
 
@@ -226,6 +241,36 @@ export const DEFAULT_APP_ENV: AppEnvConfig = {
     'Thank you for being my calm on loud days, my favorite voice at midnight, and the kind of warmth that makes ordinary life feel worth remembering. If you ever forget how deeply you are cherished, come back here, tap the sky, and watch how brightly you light everything up.',
   ],
   ENDING_FINAL_LETTER_SIGN: 'Forever & always yours, Patrick (RickDeazer)',
+  ENDING_SONGS: [
+    {
+      title: 'Always Choosing You',
+      subtitle: 'Written for you · Track I',
+      url: '/assets/audio/Always Choosing You.mp3',
+    },
+    {
+      title: 'Memories With You',
+      subtitle: 'After the film · Track II',
+      url: '/assets/audio/Memories With You.mp3',
+    },
+  ],
+  ENDING_VIDEOS: [
+    {
+      title: 'Our Film',
+      subtitle: 'The finale screening',
+      url: '/assets/audio/video.mp4',
+      featured: true,
+    },
+    {
+      title: 'A Dedication to Dearest Rick',
+      subtitle: 'From the love diary · Reel II',
+      url: '/src/assets/files/book-video-1.mp4',
+    },
+    {
+      title: 'Your Waist Is Lethal',
+      subtitle: 'From the love diary · Reel III',
+      url: '/src/assets/files/book-video-2.mp4',
+    },
+  ],
   ENDING_FOOTER_LINE: 'Crafted for Mishelle Bonareri · With all my love, RickDeazer',
 };
 
@@ -258,6 +303,33 @@ export function getAppEnv(): AppEnvConfig {
   } else {
     const cleaned = merged.DOOR_NO_MESSAGES.map((m) => String(m ?? '').trim()).filter(Boolean);
     merged.DOOR_NO_MESSAGES = cleaned.length > 0 ? cleaned : DEFAULT_APP_ENV.DOOR_NO_MESSAGES;
+  }
+  if (!Array.isArray(merged.ENDING_SONGS) || merged.ENDING_SONGS.length === 0) {
+    merged.ENDING_SONGS = DEFAULT_APP_ENV.ENDING_SONGS;
+  } else {
+    const cleanedSongs = merged.ENDING_SONGS.filter(
+      (item): item is EndingSongItem =>
+        Boolean(item && String(item.url || '').trim() && String(item.title || '').trim()),
+    ).map((item) => ({
+      title: String(item.title).trim(),
+      subtitle: item.subtitle ? String(item.subtitle).trim() : undefined,
+      url: String(item.url).trim(),
+    }));
+    merged.ENDING_SONGS = cleanedSongs.length > 0 ? cleanedSongs : DEFAULT_APP_ENV.ENDING_SONGS;
+  }
+  if (!Array.isArray(merged.ENDING_VIDEOS) || merged.ENDING_VIDEOS.length === 0) {
+    merged.ENDING_VIDEOS = DEFAULT_APP_ENV.ENDING_VIDEOS;
+  } else {
+    const cleanedVideos = merged.ENDING_VIDEOS.filter(
+      (item): item is EndingVideoItem =>
+        Boolean(item && String(item.url || '').trim() && String(item.title || '').trim()),
+    ).map((item) => ({
+      title: String(item.title).trim(),
+      subtitle: item.subtitle ? String(item.subtitle).trim() : undefined,
+      url: String(item.url).trim(),
+      featured: Boolean(item.featured),
+    }));
+    merged.ENDING_VIDEOS = cleanedVideos.length > 0 ? cleanedVideos : DEFAULT_APP_ENV.ENDING_VIDEOS;
   }
   return merged;
 }

@@ -300,6 +300,40 @@ window.APP_ENV = {
   /** Sign-off at the bottom of the fFinal keepsake letter. Allowed: any string. */
   ENDING_FINAL_LETTER_SIGN: 'Lovely Rick.',
 
+  /** Sequential songs unlocked one by one at the complete end (rewind-only slider). */
+  ENDING_SONGS: [
+    {
+      title: 'Always Choosing You',
+      subtitle: 'For Mishelle · Track I',
+      url: '/assets/audio/Always Choosing You.mp3',
+    },
+    {
+      title: 'Memories With You',
+      subtitle: 'After Track I · Track II',
+      url: '/assets/audio/Memories With You.mp3',
+    },
+  ],
+
+  /** All videos streamable in the ambient finale screening room (first featured video autoplays unmuted). */
+  ENDING_VIDEOS: [
+    {
+      title: 'Our Film',
+      subtitle: 'Ambient finale screening',
+      url: '/assets/audio/video.mp4',
+      featured: true,
+    },
+    {
+      title: 'A Dedication to Dearest Rick',
+      subtitle: 'From the love diary · Reel II',
+      url: '/src/assets/files/book-video-1.mp4',
+    },
+    {
+      title: 'Your Waist Is Lethal',
+      subtitle: 'From the love diary · Reel III',
+      url: '/src/assets/files/book-video-2.mp4',
+    },
+  ],
+
   /** Legacy plain footer text (currently superseded by the rotating 3D cuboid footer). */
   ENDING_FOOTER_LINE: 'Crafted for Mishelle Bonareri · With all my love, RickDeazer',
 };

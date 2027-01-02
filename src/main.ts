@@ -520,6 +520,11 @@ async function bootstrap(): Promise<void> {
       const maxS = Math.max(1, depthDriverEl.offsetHeight - window.innerHeight);
       window.scrollTo({top: introH + maxS * 0.805, behavior: 'smooth'});
     },
+    onMediaTakeover: (active) => {
+      if (active && audio.getPlaying()) {
+        audio.pause();
+      }
+    },
   });
   root.appendChild(endingFinale.element);
 
@@ -660,6 +665,9 @@ async function bootstrap(): Promise<void> {
     if (!audio.hasTrackLoaded()) {
       topFileInput.click();
       return;
+    }
+    if (!audio.getPlaying() && endingFinale.isMediaPlaying()) {
+      endingFinale.pauseMedia();
     }
     audio.toggle();
   });
