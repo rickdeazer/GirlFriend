@@ -3243,7 +3243,7 @@ body.is-cosmos .portal-sep {
   object-fit: cover;
   object-position: center;
   display: block;
-  filter: saturate(1.06) brightness(0.76);
+  filter: saturate(1.08) brightness(0.86);
   transform: scale(1.02);
 }
 
@@ -3310,15 +3310,17 @@ body.is-cosmos .portal-sep {
   z-index: 4;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 14px 24px;
-  background: rgba(18, 8, 18, 0.76);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(253, 230, 138, 0.58);
-  color: #fff8ea;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  border: 1px solid rgba(255, 248, 236, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 28px rgba(0, 0, 0, 0.24);
+  color: #fffaf2;
   font-family: "IBM Plex Mono", monospace;
-  font-size: 0.7rem;
+  font-size: 0.64rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   cursor: pointer;
@@ -3331,8 +3333,8 @@ body.is-cosmos .portal-sep {
 
 .cinema-sound-gate:hover {
   transform: scale(1.04);
-  background: rgba(116, 18, 42, 0.86);
-  border-color: #fde68a;
+  background: rgba(158, 27, 50, 0.34);
+  border-color: rgba(253, 230, 138, 0.72);
 }
 
 .cinema-sound-gate-icon {
@@ -3341,61 +3343,65 @@ body.is-cosmos .portal-sep {
 }
 
 .cinema-float-bottom {
-  width: min(100%, 960px);
+  width: min(100%, 820px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
   cursor: default;
 }
 
 .cinema-controls-bar {
-  width: 100%;
-  padding: 10px 16px;
+  width: min(100%, 400px);
+  padding: 6px 12px;
+  border-radius: 999px;
   display: flex;
   align-items: center;
-  gap: clamp(8px, 1.5vw, 14px);
-  background: rgba(10, 5, 14, 0.46);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(253, 230, 138, 0.18);
-  opacity: 0.88;
-  transition: opacity 0.28s ease, background-color 0.28s ease;
+  gap: 10px;
+  background: rgba(20, 14, 26, 0.22);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border: 1px solid rgba(255, 248, 236, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 28px rgba(0, 0, 0, 0.22);
+  opacity: 0.92;
+  transition: opacity 0.28s ease, background-color 0.28s ease, border-color 0.28s ease;
 }
 
 .cinema-float-overlay.is-playing .cinema-controls-bar {
-  opacity: 0.56;
+  opacity: 0.72;
 }
 
 .cinema-float-overlay.is-playing .cinema-float-bottom:hover .cinema-controls-bar,
 .cinema-float-overlay.is-playing .cinema-controls-bar:focus-within {
   opacity: 1;
-  background: rgba(10, 5, 14, 0.72);
+  background: rgba(20, 14, 26, 0.32);
+  border-color: rgba(253, 230, 138, 0.34);
 }
 
 .cinema-ctrl-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
   flex-shrink: 0;
-  color: #fdf4e7;
-  opacity: 0.9;
+  color: #fdf6ec;
+  opacity: 0.92;
   cursor: pointer;
-  transition: color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
 }
 
 .cinema-ctrl-btn:hover {
   color: #fde68a;
-  opacity: 1;
-  transform: scale(1.08);
+  background: rgba(255, 255, 255, 0.1);
+  transform: scale(1.06);
 }
 
 .cinema-progress-wrap {
   position: relative;
   flex: 1;
-  height: 22px;
+  height: 20px;
   display: flex;
   align-items: center;
 }
@@ -3403,14 +3409,37 @@ body.is-cosmos .portal-sep {
 .cinema-progress-rail {
   width: 100%;
   height: 2px;
-  background: rgba(255, 244, 224, 0.26);
+  border-radius: 999px;
+  background: rgba(255, 248, 236, 0.26);
   overflow: hidden;
 }
 
 .cinema-progress-fill {
   height: 100%;
   width: 0%;
+  border-radius: 999px;
   background: linear-gradient(90deg, #fb7185 0%, #fde68a 100%);
+}
+
+.cinema-progress-dot {
+  position: absolute;
+  top: 50%;
+  left: 0%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff9eb;
+  box-shadow: 0 0 8px rgba(253, 230, 138, 0.85);
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+
+.cinema-controls-bar:hover .cinema-progress-dot,
+.cinema-controls-bar:focus-within .cinema-progress-dot {
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
 }
 
 .cinema-scrubber {
@@ -3424,77 +3453,71 @@ body.is-cosmos .portal-sep {
 
 .cinema-time {
   font-family: "IBM Plex Mono", monospace;
-  font-size: 0.66rem;
+  font-size: 0.6rem;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.06em;
-  color: rgba(253, 242, 226, 0.88);
+  color: rgba(255, 248, 236, 0.86);
   white-space: nowrap;
 }
 
-/* Reel selector strip floating softly over the lower dark gradient of the playing video */
+/* Frosted glass reel selector strip floating softly over the playing video */
 .cinema-reel-strip {
   width: 100%;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
 }
 
 .cinema-reel-btn {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   text-align: left;
-  padding: 14px 16px;
-  background: rgba(12, 6, 16, 0.5);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(232, 198, 130, 0.24);
-  color: rgba(248, 239, 230, 0.82);
+  padding: 9px 15px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(255, 248, 236, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: rgba(252, 245, 238, 0.86);
   cursor: pointer;
-  transition: border-color 0.25s ease, background-color 0.25s ease, transform 0.25s ease;
+  transition: border-color 0.25s ease, background-color 0.25s ease, transform 0.25s ease, opacity 0.25s ease;
 }
 
-.cinema-reel-btn:hover {
-  border-color: rgba(253, 230, 138, 0.6);
-  background: rgba(28, 10, 24, 0.68);
-  transform: translateY(-2px);
+.cinema-reel-btn:hover:not(.is-missing) {
+  border-color: rgba(253, 230, 138, 0.56);
+  background: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
 }
 
 .cinema-reel-btn.is-active {
-  background: linear-gradient(145deg, rgba(132, 22, 52, 0.62), rgba(20, 8, 18, 0.78));
-  border-color: rgba(253, 230, 138, 0.82);
+  background: rgba(158, 27, 50, 0.28);
+  border-color: rgba(253, 230, 138, 0.62);
   color: #fffaf2;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+.cinema-reel-btn.is-missing {
+  opacity: 0.34;
+  cursor: not-allowed;
+  text-decoration: line-through;
 }
 
 .cinema-reel-num {
   font-family: "IBM Plex Mono", monospace;
-  font-size: 0.68rem;
-  letter-spacing: 0.14em;
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
   color: #fde68a;
-  padding-top: 3px;
-}
-
-.cinema-reel-text {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
 }
 
 .cinema-reel-title {
   font-family: "Newsreader", Georgia, serif;
-  font-size: 1rem;
-  line-height: 1.28;
+  font-size: 0.88rem;
+  line-height: 1.2;
   color: inherit;
-}
-
-.cinema-reel-sub {
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.58rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(232, 198, 130, 0.68);
+  white-space: nowrap;
 }
 
 .ending-lounge-section {
@@ -3508,12 +3531,14 @@ body.is-cosmos .portal-sep {
   width: min(92vw, 760px);
   padding: clamp(24px, 4.5vw, 44px);
   background:
-    radial-gradient(circle at 22% 32%, rgba(190, 24, 60, 0.18) 0%, transparent 56%),
-    linear-gradient(160deg, rgba(22, 10, 22, 0.9) 0%, rgba(10, 5, 14, 0.94) 100%);
-  border: 1px solid rgba(232, 198, 130, 0.28);
+    radial-gradient(circle at 22% 32%, rgba(190, 24, 60, 0.14) 0%, transparent 56%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.05) 0%, rgba(12, 7, 18, 0.42) 100%);
+  backdrop-filter: blur(20px) saturate(135%);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  border: 1px solid rgba(255, 248, 236, 0.16);
   box-shadow:
-    0 30px 84px rgba(0, 0, 0, 0.64),
-    inset 0 1px 0 rgba(255, 245, 224, 0.12);
+    0 30px 84px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
   display: flex;
   flex-direction: column;
   gap: clamp(24px, 3.6vh, 34px);
@@ -3798,26 +3823,26 @@ body.is-cosmos .portal-sep {
 .lounge-scrubber::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
-  width: 13px;
-  height: 13px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: #fff9eb;
-  border: 2px solid #be123c;
-  box-shadow: 0 0 12px rgba(253, 230, 138, 0.75);
+  border: none;
+  box-shadow: 0 0 8px rgba(253, 230, 138, 0.85);
   transition: transform 0.16s ease;
 }
 
 .lounge-scrubber::-webkit-slider-thumb:hover {
-  transform: scale(1.22);
+  transform: scale(1.45);
 }
 
 .lounge-scrubber::-moz-range-thumb {
-  width: 13px;
-  height: 13px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: #fff9eb;
-  border: 2px solid #be123c;
-  box-shadow: 0 0 12px rgba(253, 230, 138, 0.75);
+  border: none;
+  box-shadow: 0 0 8px rgba(253, 230, 138, 0.85);
 }
 
 .lounge-time-row {
@@ -3892,12 +3917,6 @@ body.is-cosmos .portal-sep {
   transform: scale(1.06);
 }
 
-.lounge-rw-label {
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.58rem;
-  letter-spacing: 0.02em;
-}
-
 .lounge-vol-wrap {
   margin-left: auto;
   display: inline-flex;
@@ -3905,31 +3924,52 @@ body.is-cosmos .portal-sep {
   gap: 8px;
 }
 
-.lounge-vol-slider {
-  width: 82px;
+.lounge-vol-track {
+  position: relative;
+  width: 64px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+}
+
+.lounge-vol-track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
   height: 2px;
-  appearance: none;
-  -webkit-appearance: none;
-  background: rgba(255, 244, 224, 0.26);
-  border-radius: 99px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: rgba(255, 248, 236, 0.22);
+  pointer-events: none;
+}
+
+.lounge-vol-fill {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fb7185 0%, #fde68a 100%);
+  pointer-events: none;
+}
+
+.lounge-vol-slider {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
   cursor: pointer;
 }
 
-.lounge-vol-slider::-webkit-slider-thumb {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #fde68a;
-}
-
-.lounge-vol-slider::-moz-range-thumb {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  border: none;
-  background: #fde68a;
+.lounge-queue-item.is-missing {
+  opacity: 0.4;
+  text-decoration: line-through;
+  cursor: not-allowed;
 }
 
 /* Sequential queue list */
@@ -4259,7 +4299,8 @@ body.is-cosmos .portal-sep {
   }
 
   .cinema-reel-strip {
-    grid-template-columns: 1fr;
+    flex-direction: column;
+    align-items: center;
   }
 
   .lounge-deck-main {

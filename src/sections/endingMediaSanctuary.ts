@@ -31,13 +31,12 @@ function safeMediaUrl(raw: string): string {
   return encodeURI(trimmed);
 }
 
-const ICON_PLAY = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7.5 5.2v13.6L18.8 12 7.5 5.2z"/></svg>`;
-const ICON_PAUSE = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>`;
-const ICON_REWIND = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 19l-7-7 7-7"/><path d="M20 19l-7-7 7-7"/></svg>`;
-const ICON_VOL_ON = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
-const ICON_VOL_OFF = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
-const ICON_LOCK = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
-const ICON_CHECK = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
+const ICON_PLAY = `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7.5 5.2v13.6L18.8 12 7.5 5.2z"/></svg>`;
+const ICON_PAUSE = `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>`;
+const ICON_VOL_ON = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+const ICON_VOL_OFF = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+const ICON_LOCK = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+const ICON_CHECK = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
 
 /**
  * Finale Ambient Screening Room & Sequential Song Listening Lounge:
@@ -77,10 +76,7 @@ export function createEndingMediaSanctuary(options: {
           aria-pressed="${i === featuredVideoIdx ? 'true' : 'false'}"
         >
           <span class="cinema-reel-num">${num}</span>
-          <span class="cinema-reel-text">
-            <span class="cinema-reel-title">${escapeHtml(v.title)}</span>
-            ${v.subtitle ? `<span class="cinema-reel-sub">${escapeHtml(v.subtitle)}</span>` : ''}
-          </span>
+          <span class="cinema-reel-title">${escapeHtml(v.title)}</span>
         </button>
       `;
     })
@@ -145,9 +141,7 @@ export function createEndingMediaSanctuary(options: {
 
         <div class="cinema-float-overlay" data-cinema-shell>
           <div class="ending-media-header cinema-float-header">
-            <span class="ending-media-eyebrow">Private Screening</span>
             <h3 class="ending-media-title" data-v-caption-title>${escapeHtml(firstVideo?.title || 'Moments in Motion')}</h3>
-            <p class="cinema-float-sub" data-v-caption-sub>${escapeHtml(firstVideo?.subtitle || '')}</p>
           </div>
 
           <button
@@ -158,7 +152,7 @@ export function createEndingMediaSanctuary(options: {
             aria-label="Play video with sound"
           >
             <span class="cinema-sound-gate-icon">${ICON_PLAY}</span>
-            <span>Tap to Watch with Sound</span>
+            <span>Tap for Sound</span>
           </button>
 
           <div class="cinema-float-bottom">
@@ -166,13 +160,11 @@ export function createEndingMediaSanctuary(options: {
               <button type="button" class="cinema-ctrl-btn" data-v-toggle aria-label="Play or pause video">
                 ${ICON_PLAY}
               </button>
-              <button type="button" class="cinema-ctrl-btn" data-v-rewind aria-label="Rewind 10 seconds">
-                ${ICON_REWIND}
-              </button>
               <div class="cinema-progress-wrap">
                 <div class="cinema-progress-rail">
                   <div class="cinema-progress-fill" data-v-fill></div>
                 </div>
+                <span class="cinema-progress-dot" data-v-dot aria-hidden="true"></span>
                 <input
                   type="range"
                   min="0"
@@ -183,7 +175,7 @@ export function createEndingMediaSanctuary(options: {
                   aria-label="Video progress"
                 />
               </div>
-              <span class="cinema-time" data-v-time>0:00 / 0:00</span>
+              <span class="cinema-time" data-v-time>0:00</span>
               <button type="button" class="cinema-ctrl-btn" data-v-mute aria-label="Mute or unmute video">
                 ${ICON_VOL_ON}
               </button>
@@ -270,30 +262,23 @@ export function createEndingMediaSanctuary(options: {
                 >
                   ${ICON_PLAY}
                 </button>
-                <button
-                  type="button"
-                  class="lounge-icon-btn"
-                  data-s-rewind
-                  aria-label="Rewind 10 seconds"
-                  title="Rewind 10s"
-                >
-                  ${ICON_REWIND}
-                  <span class="lounge-rw-label">10</span>
-                </button>
 
                 <div class="lounge-vol-wrap">
                   <button type="button" class="lounge-icon-btn" data-s-mute aria-label="Mute or unmute song">
                     ${ICON_VOL_ON}
                   </button>
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    value="${Math.round(Math.max(0.1, Math.min(1, options.defaultVolume)) * 100)}"
-                    class="lounge-vol-slider"
-                    data-s-vol
-                    aria-label="Song volume"
-                  />
+                  <div class="lounge-vol-track">
+                    <div class="lounge-vol-fill" data-s-vol-fill style="width: ${Math.round(Math.max(0.1, Math.min(1, options.defaultVolume)) * 100)}%"></div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value="${Math.round(Math.max(0.1, Math.min(1, options.defaultVolume)) * 100)}"
+                      class="lounge-vol-slider"
+                      data-s-vol
+                      aria-label="Song volume"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -321,18 +306,16 @@ export function createEndingMediaSanctuary(options: {
   const mainVideo = root.querySelector('[data-main-video]') as HTMLVideoElement | null;
   const soundGateBtn = root.querySelector('[data-sound-gate]') as HTMLButtonElement | null;
   const vToggleBtn = root.querySelector('[data-v-toggle]') as HTMLButtonElement | null;
-  const vRewindBtn = root.querySelector('[data-v-rewind]') as HTMLButtonElement | null;
   const vScrubber = root.querySelector('[data-v-scrubber]') as HTMLInputElement | null;
   const vFill = root.querySelector('[data-v-fill]') as HTMLElement | null;
+  const vDot = root.querySelector('[data-v-dot]') as HTMLElement | null;
   const vTime = root.querySelector('[data-v-time]') as HTMLElement | null;
   const vMuteBtn = root.querySelector('[data-v-mute]') as HTMLButtonElement | null;
   const vCaptionTitle = root.querySelector('[data-v-caption-title]') as HTMLElement | null;
-  const vCaptionSub = root.querySelector('[data-v-caption-sub]') as HTMLElement | null;
   const reelButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-reel-idx]'));
 
   // DOM refs — Songs
   const loungeSection = root.querySelector('[data-lounge-section]') as HTMLElement | null;
-  const endSentinel = root.querySelector('[data-end-sentinel]') as HTMLElement | null;
   const loungeDeck = root.querySelector('[data-lounge-deck]') as HTMLElement | null;
   const loungeStatusEl = root.querySelector('[data-lounge-status]') as HTMLElement | null;
   const loungeTitleEl = root.querySelector('[data-lounge-title]') as HTMLElement | null;
@@ -346,16 +329,18 @@ export function createEndingMediaSanctuary(options: {
   const sDurEl = root.querySelector('[data-s-dur]') as HTMLElement | null;
   const sWhisperEl = root.querySelector('[data-s-whisper]') as HTMLElement | null;
   const sToggleBtn = root.querySelector('[data-s-toggle]') as HTMLButtonElement | null;
-  const sRewindBtn = root.querySelector('[data-s-rewind]') as HTMLButtonElement | null;
   const sMuteBtn = root.querySelector('[data-s-mute]') as HTMLButtonElement | null;
   const sVolSlider = root.querySelector('[data-s-vol]') as HTMLInputElement | null;
+  const sVolFill = root.querySelector('[data-s-vol-fill]') as HTMLElement | null;
   const queueButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-song-idx]'));
 
   // State
+  let effectiveFeaturedIdx = featuredVideoIdx;
   let currentVideoIdx = featuredVideoIdx;
   let videoUserPaused = false;
   let featuredVideoEnded = false;
   let videoScrubbing = false;
+  let wantsAutoPlayAfterFallback = false;
 
   let currentSongIdx = 0;
   let songUserPaused = false;
@@ -363,10 +348,37 @@ export function createEndingMediaSanctuary(options: {
   let songScrubbing = false;
   let whisperTimer: number | null = null;
   let guardReverting = false;
+  let lastTakeoverState = false;
+  let inCinemaZone = false;
+  let inLoungeZone = false;
 
+  const brokenVideos = new Set<number>();
+  const brokenSongs = new Set<number>();
   const maxReached = songs.map(() => 0);
   const completed = songs.map(() => false);
   const durations = songs.map(() => 0);
+
+  const findNextPlayableVideo = (fromIdx: number): number => {
+    for (let offset = 1; offset <= videos.length; offset++) {
+      const candidate = (fromIdx + offset) % videos.length;
+      if (!brokenVideos.has(candidate)) return candidate;
+    }
+    return -1;
+  };
+
+  const setTakeover = (active: boolean) => {
+    if (active === lastTakeoverState) return;
+    lastTakeoverState = active;
+    options.onMediaTakeover(active);
+  };
+
+  const syncTakeover = () => {
+    const vPlaying = Boolean(
+      mainVideo && !mainVideo.paused && !mainVideo.ended && !brokenVideos.has(currentVideoIdx),
+    );
+    const sPlaying = !audioEl.paused && !audioEl.ended && !brokenSongs.has(currentSongIdx);
+    setTakeover(vPlaying || sPlaying);
+  };
 
   const showWhisper = (msg: string, pulseCap = false) => {
     if (!sWhisperEl) return;
@@ -396,10 +408,12 @@ export function createEndingMediaSanctuary(options: {
     if (vMuteBtn) vMuteBtn.innerHTML = mainVideo.muted || mainVideo.volume === 0 ? ICON_VOL_OFF : ICON_VOL_ON;
     const dur = Number.isFinite(mainVideo.duration) ? mainVideo.duration : 0;
     const cur = Number.isFinite(mainVideo.currentTime) ? mainVideo.currentTime : 0;
-    if (vTime) vTime.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+    if (vTime) vTime.textContent = formatTime(cur);
     if (dur > 0 && !videoScrubbing) {
       const pct = Math.max(0, Math.min(1, cur / dur));
-      if (vFill) vFill.style.width = `${(pct * 100).toFixed(2)}%`;
+      const pctStr = `${(pct * 100).toFixed(2)}%`;
+      if (vFill) vFill.style.width = pctStr;
+      if (vDot) vDot.style.left = pctStr;
       if (vScrubber) vScrubber.value = String(Math.round(pct * 1000));
     }
   };
@@ -463,10 +477,11 @@ export function createEndingMediaSanctuary(options: {
     if (loungeTitleEl) loungeTitleEl.textContent = song.title;
     if (loungeSubEl) loungeSubEl.textContent = song.subtitle || '';
     if (loungeStatusEl) {
-      if (playing) loungeStatusEl.textContent = 'Now streaming';
-      else if (isDone) loungeStatusEl.textContent = 'Completed · replay unlocked';
+      if (brokenSongs.has(currentSongIdx)) loungeStatusEl.textContent = 'Unavailable';
+      else if (playing) loungeStatusEl.textContent = 'Playing';
+      else if (isDone) loungeStatusEl.textContent = 'Completed';
       else if (songStartedOnce || audioEl.currentTime > 0.2) loungeStatusEl.textContent = 'Paused';
-      else loungeStatusEl.textContent = 'Ready to stream';
+      else loungeStatusEl.textContent = 'Ready';
     }
 
     const dur =
@@ -498,6 +513,11 @@ export function createEndingMediaSanctuary(options: {
       sScrubber.value = String(Math.round(playedPct * 1000));
     }
 
+    if (sVolFill) {
+      const volPct = audioEl.muted ? 0 : Math.round(audioEl.volume * 100);
+      sVolFill.style.width = `${volPct}%`;
+    }
+
     updateSongQueueUi();
   };
 
@@ -523,28 +543,40 @@ export function createEndingMediaSanctuary(options: {
       audioEl.pause();
     }
     updateSongUi();
+    syncTakeover();
   };
 
   const pauseVideoOnly = () => {
+    wantsAutoPlayAfterFallback = false;
     if (mainVideo && !mainVideo.paused) {
       mainVideo.pause();
     }
     updateVideoUi();
+    syncTakeover();
   };
 
   const loadVideo = (idx: number, autoPlay: boolean) => {
     if (!mainVideo || !videos[idx]) return;
+    if (brokenVideos.has(idx)) {
+      const fallback = findNextPlayableVideo(idx);
+      if (fallback === -1) {
+        syncTakeover();
+        return;
+      }
+      idx = fallback;
+    }
     currentVideoIdx = idx;
     const item = videos[idx];
     const encoded = safeMediaUrl(item.url);
 
     reelButtons.forEach((btn, bIdx) => {
       const active = bIdx === idx;
+      const missing = brokenVideos.has(bIdx);
       btn.classList.toggle('is-active', active);
+      btn.classList.toggle('is-missing', missing);
       btn.setAttribute('aria-pressed', String(active));
     });
     if (vCaptionTitle) vCaptionTitle.textContent = item.title;
-    if (vCaptionSub) vCaptionSub.textContent = item.subtitle || '';
 
     const needsSrc = mainVideo.dataset.loadedUrl !== encoded;
     if (needsSrc) {
@@ -553,21 +585,25 @@ export function createEndingMediaSanctuary(options: {
       mainVideo.load();
     }
 
+    wantsAutoPlayAfterFallback = autoPlay;
     if (autoPlay) {
       pauseSongOnly();
-      options.onMediaTakeover(true);
+      setTakeover(true);
       mainVideo.muted = false;
       mainVideo.volume = Math.max(0.15, Math.min(1, options.defaultVolume));
       void mainVideo
         .play()
         .then(() => {
+          wantsAutoPlayAfterFallback = false;
           if (soundGateBtn) soundGateBtn.hidden = true;
           updateVideoUi();
+          syncTakeover();
         })
         .catch(() => {
-          // Strict autoplay fallback: keep clean unmuted tap pill ready
-          if (soundGateBtn) soundGateBtn.hidden = false;
+          // If the file itself failed to load, let the error handler fall back instead of showing sound gate
+          if (!brokenVideos.has(idx) && soundGateBtn) soundGateBtn.hidden = false;
           updateVideoUi();
+          syncTakeover();
         });
     } else {
       updateVideoUi();
@@ -576,6 +612,10 @@ export function createEndingMediaSanctuary(options: {
 
   const loadAndPlaySong = (idx: number, forcePlay = true) => {
     if (songs.length === 0 || !songs[idx] || !isSongUnlocked(idx)) return;
+    if (brokenSongs.has(idx)) {
+      syncTakeover();
+      return;
+    }
     currentSongIdx = idx;
     const song = songs[idx];
     const encoded = safeMediaUrl(song.url);
@@ -586,13 +626,19 @@ export function createEndingMediaSanctuary(options: {
     }
     if (forcePlay) {
       pauseVideoOnly();
-      options.onMediaTakeover(true);
+      setTakeover(true);
       songStartedOnce = true;
       songUserPaused = false;
       void audioEl
         .play()
-        .then(() => updateSongUi())
-        .catch(() => updateSongUi());
+        .then(() => {
+          updateSongUi();
+          syncTakeover();
+        })
+        .catch(() => {
+          updateSongUi();
+          syncTakeover();
+        });
     } else {
       updateSongUi();
     }
@@ -606,20 +652,47 @@ export function createEndingMediaSanctuary(options: {
   if (mainVideo) {
     mainVideo.addEventListener('play', () => {
       pauseSongOnly();
-      options.onMediaTakeover(true);
+      setTakeover(true);
       if (soundGateBtn) soundGateBtn.hidden = true;
       updateVideoUi();
     });
-    mainVideo.addEventListener('pause', updateVideoUi);
+    mainVideo.addEventListener('pause', () => {
+      updateVideoUi();
+      syncTakeover();
+    });
     mainVideo.addEventListener('timeupdate', updateVideoUi);
     mainVideo.addEventListener('loadedmetadata', updateVideoUi);
     mainVideo.addEventListener('volumechange', updateVideoUi);
+    mainVideo.addEventListener('error', () => {
+      const failedIdx = currentVideoIdx;
+      brokenVideos.add(failedIdx);
+      const failedBtn = reelButtons[failedIdx];
+      if (failedBtn) {
+        failedBtn.classList.add('is-missing');
+        failedBtn.classList.remove('is-active');
+        failedBtn.setAttribute('aria-disabled', 'true');
+      }
+      if (soundGateBtn) soundGateBtn.hidden = true;
+
+      const fallbackIdx = findNextPlayableVideo(failedIdx);
+      if (fallbackIdx !== -1) {
+        if (effectiveFeaturedIdx === failedIdx) {
+          effectiveFeaturedIdx = fallbackIdx;
+        }
+        const shouldResume = wantsAutoPlayAfterFallback || (inCinemaZone && !inLoungeZone && !videoUserPaused);
+        loadVideo(fallbackIdx, shouldResume);
+      } else {
+        updateVideoUi();
+        syncTakeover();
+      }
+    });
     mainVideo.addEventListener('ended', () => {
       updateVideoUi();
-      if (currentVideoIdx === featuredVideoIdx) {
+      syncTakeover();
+      if (currentVideoIdx === effectiveFeaturedIdx) {
         featuredVideoEnded = true;
-        // When the added ending video finishes, slide gracefully into streaming Song 1!
-        if (songs.length > 0) {
+        // When the ending video finishes, slide gracefully into streaming Song 1 if playable
+        if (songs.length > 0 && !brokenSongs.has(0)) {
           loungeDeck?.classList.remove('is-spotlight');
           void loungeDeck?.offsetWidth;
           loungeDeck?.classList.add('is-spotlight');
@@ -671,13 +744,6 @@ export function createEndingMediaSanctuary(options: {
     vToggleBtn?.click();
   });
 
-  vRewindBtn?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (!mainVideo) return;
-    mainVideo.currentTime = Math.max(0, mainVideo.currentTime - 10);
-    updateVideoUi();
-  });
-
   vMuteBtn?.addEventListener('click', (e) => {
     e.stopPropagation();
     if (!mainVideo) return;
@@ -691,9 +757,11 @@ export function createEndingMediaSanctuary(options: {
     videoScrubbing = true;
     const pct = Number(vScrubber.value) / 1000;
     const target = pct * mainVideo.duration;
+    const pctStr = `${(pct * 100).toFixed(2)}%`;
     mainVideo.currentTime = target;
-    if (vFill) vFill.style.width = `${(pct * 100).toFixed(2)}%`;
-    if (vTime) vTime.textContent = `${formatTime(target)} / ${formatTime(mainVideo.duration)}`;
+    if (vFill) vFill.style.width = pctStr;
+    if (vDot) vDot.style.left = pctStr;
+    if (vTime) vTime.textContent = formatTime(target);
   });
   vScrubber?.addEventListener('change', () => {
     videoScrubbing = false;
@@ -703,7 +771,7 @@ export function createEndingMediaSanctuary(options: {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const idx = Number(btn.dataset.reelIdx);
-      if (!Number.isFinite(idx) || !videos[idx]) return;
+      if (!Number.isFinite(idx) || !videos[idx] || brokenVideos.has(idx)) return;
       videoUserPaused = false;
       if (idx === currentVideoIdx && mainVideo && !mainVideo.paused) return;
       loadVideo(idx, true);
@@ -743,11 +811,22 @@ export function createEndingMediaSanctuary(options: {
 
   audioEl.addEventListener('play', () => {
     pauseVideoOnly();
-    options.onMediaTakeover(true);
+    setTakeover(true);
     updateSongUi();
   });
 
-  audioEl.addEventListener('pause', updateSongUi);
+  audioEl.addEventListener('pause', () => {
+    updateSongUi();
+    syncTakeover();
+  });
+
+  audioEl.addEventListener('error', () => {
+    brokenSongs.add(currentSongIdx);
+    const btn = queueButtons[currentSongIdx];
+    if (btn) btn.classList.add('is-missing');
+    updateSongUi();
+    syncTakeover();
+  });
 
   audioEl.addEventListener('ended', () => {
     const dur = Number.isFinite(audioEl.duration) ? audioEl.duration : durations[currentSongIdx];
@@ -757,20 +836,23 @@ export function createEndingMediaSanctuary(options: {
     }
     completed[currentSongIdx] = true;
     updateSongUi();
+    syncTakeover();
 
     // Auto-advance sequentially to the next song as soon as current song finishes streaming!
     const nextIdx = currentSongIdx + 1;
-    if (nextIdx < songs.length) {
+    if (nextIdx < songs.length && !brokenSongs.has(nextIdx)) {
       showWhisper(`Unlocked · ${songs[nextIdx].title}`);
       window.setTimeout(() => {
-        loadAndPlaySong(nextIdx, true);
+        if (inLoungeZone) {
+          loadAndPlaySong(nextIdx, true);
+        }
       }, 320);
     }
   });
 
   sToggleBtn?.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (songs.length === 0) return;
+    if (songs.length === 0 || brokenSongs.has(currentSongIdx)) return;
     if (audioEl.paused || audioEl.ended) {
       if (audioEl.ended) audioEl.currentTime = 0;
       loadAndPlaySong(currentSongIdx, true);
@@ -778,12 +860,6 @@ export function createEndingMediaSanctuary(options: {
       songUserPaused = true;
       audioEl.pause();
     }
-  });
-
-  sRewindBtn?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    audioEl.currentTime = Math.max(0, audioEl.currentTime - 10);
-    updateSongUi();
   });
 
   sMuteBtn?.addEventListener('click', (e) => {
@@ -797,6 +873,7 @@ export function createEndingMediaSanctuary(options: {
     const val = Math.max(0, Math.min(1, Number(sVolSlider.value) / 100));
     audioEl.volume = val;
     if (val > 0 && audioEl.muted) audioEl.muted = false;
+    if (sVolFill) sVolFill.style.width = `${Math.round(val * 100)}%`;
     updateSongUi();
   });
 
@@ -888,66 +965,87 @@ export function createEndingMediaSanctuary(options: {
     }
   });
 
-  // Scroll Choreography Observers:
-  // 1) Autoplay featured video UNMUTED as the full-bleed background when scrolling into the stage
-  // 2) As she scrolls up past the video into the music lounge, pause the video and begin playing Track I!
-  let cinemaObserver: IntersectionObserver | null = null;
-  let endObserver: IntersectionObserver | null = null;
+  // Bidirectional Scroll Choreography:
+  // - Scrolling forward into the video stage autoplays the active video (pausing background audio smoothly).
+  // - Scrolling forward into the song lounge pauses the video and plays the song.
+  // - Scrolling BACK out of either zone pauses it right where it is and hands audio smoothly back to the website song!
+  const visibleFraction = (el: HTMLElement | null): number => {
+    if (!el) return 0;
+    const rect = el.getBoundingClientRect();
+    const vh = window.innerHeight || 800;
+    if (rect.height <= 0 || rect.bottom <= 0 || rect.top >= vh) return 0;
+    const visiblePx = Math.min(vh, rect.bottom) - Math.max(0, rect.top);
+    return Math.max(0, visiblePx / Math.min(vh, rect.height));
+  };
 
-  if (typeof IntersectionObserver !== 'undefined') {
-    if (cinemaSection && mainVideo) {
-      cinemaObserver = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting && entry.intersectionRatio >= 0.35) {
-              if (
-                !videoUserPaused &&
-                !featuredVideoEnded &&
-                currentVideoIdx === featuredVideoIdx &&
-                mainVideo.paused &&
-                audioEl.paused
-              ) {
-                loadVideo(featuredVideoIdx, true);
-              }
-            } else if (!entry.isIntersecting) {
-              if (!mainVideo.paused) {
-                mainVideo.pause();
-              }
-            }
-          }
-        },
-        {threshold: [0, 0.35]},
-      );
-      cinemaObserver.observe(cinemaSection);
+  const evaluateScrollPlayback = () => {
+    const cinemaVis = visibleFraction(cinemaSection);
+    const loungeVis = visibleFraction(loungeSection);
+
+    // 1. Song Lounge zone
+    if (loungeVis >= 0.36) {
+      inLoungeZone = true;
+      inCinemaZone = false;
+      if (mainVideo && !mainVideo.paused) {
+        pauseVideoOnly();
+      }
+      if (
+        !songUserPaused &&
+        audioEl.paused &&
+        !audioEl.ended &&
+        songs.length > 0 &&
+        !brokenSongs.has(currentSongIdx) &&
+        (!songStartedOnce || !completed[currentSongIdx])
+      ) {
+        loungeDeck?.classList.remove('is-spotlight');
+        void loungeDeck?.offsetWidth;
+        loungeDeck?.classList.add('is-spotlight');
+        loadAndPlaySong(songStartedOnce ? currentSongIdx : 0, true);
+      }
+    } else if (loungeVis < 0.2) {
+      if (inLoungeZone || !audioEl.paused) {
+        inLoungeZone = false;
+        pauseSongOnly();
+      }
     }
 
-    if (endSentinel || loungeSection) {
-      endObserver = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (!entry.isIntersecting) continue;
-            // Scrolling past the video into the music section hands off smoothly to Song 1
-            if (mainVideo && !mainVideo.paused) {
-              mainVideo.pause();
-            }
-            if (
-              !songUserPaused &&
-              audioEl.paused &&
-              songs.length > 0 &&
-              (!songStartedOnce || !completed[currentSongIdx])
-            ) {
-              loungeDeck?.classList.remove('is-spotlight');
-              void loungeDeck?.offsetWidth;
-              loungeDeck?.classList.add('is-spotlight');
-              loadAndPlaySong(songStartedOnce ? currentSongIdx : 0, true);
-            }
-          }
-        },
-        {threshold: 0.3},
-      );
-      endObserver.observe(endSentinel || (loungeSection as HTMLElement));
+    // 2. Video Cinema zone (only when not dominated by the lounge)
+    if (cinemaVis >= 0.4 && loungeVis < 0.32) {
+      inCinemaZone = true;
+      if (!audioEl.paused) {
+        pauseSongOnly();
+      }
+      if (
+        mainVideo &&
+        !videoUserPaused &&
+        !featuredVideoEnded &&
+        mainVideo.paused &&
+        !mainVideo.ended &&
+        !brokenVideos.has(currentVideoIdx) &&
+        audioEl.paused
+      ) {
+        loadVideo(currentVideoIdx, true);
+      }
+    } else if (cinemaVis < 0.24) {
+      if (inCinemaZone || (mainVideo && !mainVideo.paused)) {
+        inCinemaZone = false;
+        pauseVideoOnly();
+      }
     }
-  }
+
+    syncTakeover();
+  };
+
+  let scrollRafPending = false;
+  const onWindowScroll = () => {
+    if (scrollRafPending) return;
+    scrollRafPending = true;
+    window.requestAnimationFrame(() => {
+      scrollRafPending = false;
+      evaluateScrollPlayback();
+    });
+  };
+  window.addEventListener('scroll', onWindowScroll, {passive: true});
 
   let lastBgShift = -9999;
   let lastBgAlpha = -1;
@@ -955,6 +1053,7 @@ export function createEndingMediaSanctuary(options: {
   return {
     element: root,
     syncScroll() {
+      evaluateScrollPlayback();
       if (!cinemaSection || !cinemaBg) return;
       const vh = window.innerHeight || 800;
       const rect = cinemaSection.getBoundingClientRect();
@@ -976,18 +1075,21 @@ export function createEndingMediaSanctuary(options: {
       songUserPaused = true;
       pauseVideoOnly();
       pauseSongOnly();
+      setTakeover(false);
     },
     isAnyPlaying() {
-      const vPlaying = Boolean(mainVideo && !mainVideo.paused && !mainVideo.ended);
-      const sPlaying = !audioEl.paused && !audioEl.ended;
+      const vPlaying = Boolean(
+        mainVideo && !mainVideo.paused && !mainVideo.ended && !brokenVideos.has(currentVideoIdx),
+      );
+      const sPlaying = !audioEl.paused && !audioEl.ended && !brokenSongs.has(currentSongIdx);
       return vPlaying || sPlaying;
     },
     destroy() {
-      cinemaObserver?.disconnect();
-      endObserver?.disconnect();
+      window.removeEventListener('scroll', onWindowScroll);
       if (whisperTimer !== null) window.clearTimeout(whisperTimer);
       pauseVideoOnly();
       pauseSongOnly();
+      setTakeover(false);
       audioEl.src = '';
     },
   };

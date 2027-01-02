@@ -510,6 +510,11 @@ async function bootstrap(): Promise<void> {
   // Mount Living Relaxing LOVE Backdrop, Tangible Parallax Objects & Dancing Typography
   const loveAtmosphere = createLoveAtmosphere(loveIntroEl);
 
+  // Background audio takeover state (smooth progressive fade + resume from paused position)
+  let mediaTakeoverActive = false;
+  let bgPausedByEndingMedia = false;
+  let bgManualPause = false;
+
   // Mount Unforgettable Interactive Grand Finale (directly after the Poem)
   const endingFinale = createEndingFinale({
     onReplayTop: () => {
@@ -521,8 +526,19 @@ async function bootstrap(): Promise<void> {
       window.scrollTo({top: introH + maxS * 0.805, behavior: 'smooth'});
     },
     onMediaTakeover: (active) => {
-      if (active && audio.getPlaying()) {
-        audio.pause();
+      if (active) {
+        mediaTakeoverActive = true;
+        if (!bgManualPause && audio.getPlaying()) {
+          bgPausedByEndingMedia = true;
+        }
+      } else {
+        mediaTakeoverActive = false;
+        if (bgPausedByEndingMedia && !bgManualPause) {
+          bgPausedByEndingMedia = false;
+          if (!audio.getPlaying()) {
+            audio.play();
+          }
+        }
       }
     },
   });
@@ -666,10 +682,18 @@ async function bootstrap(): Promise<void> {
       topFileInput.click();
       return;
     }
-    if (!audio.getPlaying() && endingFinale.isMediaPlaying()) {
-      endingFinale.pauseMedia();
+    if (audio.getPlaying()) {
+      bgManualPause = true;
+      bgPausedByEndingMedia = false;
+      audio.pause();
+    } else {
+      bgManualPause = false;
+      bgPausedByEndingMedia = false;
+      if (endingFinale.isMediaPlaying()) {
+        endingFinale.pauseMedia();
+      }
+      audio.play();
     }
-    audio.toggle();
   });
 
   topFileInput.addEventListener('change', () => {
@@ -808,11 +832,16 @@ async function bootstrap(): Promise<void> {
       }
     }
 
-    // Gently lower music volume inside the 3D book so page-flip sounds are clearly audible
+    // Progressively fade website music down during ending media takeover (or gently inside the 3D book),
+    // pausing cleanly once quiet and swelling smoothly back up from the exact timestamp when returning.
     const inBookAudioZone = journeyProgress > 0.73 && journeyProgress < 0.962;
-    const desiredDuck = inBookAudioZone ? 0.36 : 1.0;
-    currentDuck += (desiredDuck - currentDuck) * (1 - Math.exp(-3.4 * dt));
+    const desiredDuck = mediaTakeoverActive ? 0.0 : inBookAudioZone ? 0.36 : 1.0;
+    const duckRate = mediaTakeoverActive ? 3.2 : 1.8;
+    currentDuck += (desiredDuck - currentDuck) * (1 - Math.exp(-duckRate * dt));
     audio.setDuckFactor(currentDuck);
+    if (mediaTakeoverActive && bgPausedByEndingMedia && currentDuck <= 0.015 && audio.getPlaying()) {
+      audio.pause();
+    }
 
     const insideLoveIntro = window.scrollY < loveIntroHeight - 40;
     const insideLoveVisible = loveIntroEl.getBoundingClientRect().bottom > -120;
